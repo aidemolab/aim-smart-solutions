@@ -414,3 +414,20 @@ than rewriting history; if a decision changes, add a new entry that replaces the
 - "Watch our demos" is no longer in the home hero; the Services menu and pillar cards lead there.
 - Demo-call tick box (both places) and the consent text the `demo-call` function logs now read
   "I agree to receive one demo call from Aim Smart Solutions' AI receptionist" (demo-call v3).
+
+## Legal pages: privacy policy v2 and terms (2026-12-10)
+- Approved by Alaa on 9–10 Dec 2026. Business: Alaa Mostafa, sole trader trading as AIM Smart
+  Solutions, not VAT registered, business customers only.
+- Privacy policy: "Draft for owner review" removed; title "AIM Smart Solutions Privacy Policy".
+  ICO number and postal address read "to be provided" until Alaa sends them. Enquiries kept 12
+  months after last contact. New section 10: data protection complaints process (required since
+  19 June 2026). The Hermes OVH Google sign-in section moved to section 11 and now uses
+  enquiry@aimsmartsolutions.tech instead of a personal address.
+- New `/terms/` page (in the sitemap and the footer): Stripe payment links paid upfront; invoices
+  due in 14 days; projects 50% upfront and 50% within 15 days; up to 30 days only as a written
+  exception; late payment under the 1998 Act; 48 hours' notice to move a session; strict refunds;
+  liability capped at 12 months' fees; 30 days' notice to end a retainer; handover at the hourly
+  rate; anonymised descriptions of client work only with permission.
+- Footer: "Terms and conditions" link, and the copyright line names Alaa Mostafa, sole trader.
+- When the ICO number and address arrive, add them to privacy section 1, terms section 1 and the
+  footer. Add Stripe to the processors table once payments go live.

@@ -13,7 +13,7 @@ const routes = [
   "services/training", "services/ai-consultancy",
   "services/video-production", "services/course-design",
   "services/win-more-customers", "services/save-time", "services/decide-better", "services/train-your-team", "live-demos", "about", "contact",
-  "book-appointment", "business-enquiry", "instant-quote", "privacy",
+  "book-appointment", "business-enquiry", "instant-quote", "privacy", "terms",
 ];
 
 function allFiles(dir) {
