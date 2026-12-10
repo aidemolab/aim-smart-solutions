@@ -16,7 +16,7 @@ const routes = [
   "services/training", "services/ai-consultancy",
   "services/video-production", "services/course-design",
   "services/win-more-customers", "services/save-time", "services/decide-better", "services/train-your-team", "live-demos", "about", "contact",
-  "book-appointment", "business-enquiry", "instant-quote", "privacy",
+  "book-appointment", "business-enquiry", "instant-quote", "privacy", "terms",
 ];
 
 const label = (route) => route || "/";
@@ -131,7 +131,16 @@ test("every form links to the privacy policy", () => {
   for (const route of ["business-enquiry", "instant-quote", "book-appointment", "services/sales-marketing"]) {
     assert.match(page(route), /class="privacy-note"[^]*?href="(\/aim-smart-solutions)?\/privacy\/"/, `${route} has no privacy link under its form`);
   }
-  assert.match(page("privacy"), /Draft for owner review/, "privacy policy draft note missing");
+  assert.doesNotMatch(page("privacy"), /Draft for owner review|Owner to add|owner to confirm/i, "privacy policy still shows draft notes");
+  assert.match(page("privacy"), /Data protection complaints/, "privacy policy has no complaints process");
+});
+
+test("footer links to the privacy policy and the terms on every page", () => {
+  for (const route of routes) {
+    const footer = page(route).match(/<footer[^]*?<\/footer>/)?.[0] ?? "";
+    assert.match(footer, /href="(\/aim-smart-solutions)?\/privacy\/"/, `${label(route)} footer has no privacy link`);
+    assert.match(footer, /href="(\/aim-smart-solutions)?\/terms\/"/, `${label(route)} footer has no terms link`);
+  }
 });
 
 test("\"practical\" is not used anywhere on the site", () => {

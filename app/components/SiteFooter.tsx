@@ -40,9 +40,10 @@ export default function SiteFooter() {
         <Link href="/about/">About AIM</Link>
         <Link href="/contact/">Contact</Link>
         <Link href="/privacy/">Privacy policy</Link>
+        <Link href="/terms/">Terms and conditions</Link>
         <Link href={BOOKING_CTA.href}>{BOOKING_CTA.label}</Link>
       </nav>
-      <small>© {new Date().getFullYear()} AIM Smart Solutions. All rights reserved.</small>
+      <small>© {new Date().getFullYear()} AIM Smart Solutions, the trading name of Alaa Mostafa, sole trader. All rights reserved.</small>
     </footer>
   );
 }
