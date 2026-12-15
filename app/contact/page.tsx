@@ -6,7 +6,7 @@ import { BookingButton } from "../components/Blocks";
 export const metadata: Metadata = {
   alternates: { canonical: "/contact/" },
   title: "Contact",
-  description: "Contact AIM Smart Solutions in Bolton: book a free AI Opportunity Call, send an enquiry, request a quote or email enquiry@aimsmartsolutions.tech.",
+  description: "Contact AIM Smart Solutions in Bolton: book a free customer growth call, send an enquiry, request a quote or email enquiry@aimsmartsolutions.tech.",
 };
 
 const routes = [
@@ -20,7 +20,7 @@ const faqs = [
   ["Do I need to know which technology I need?", "No. The conversation begins with the business problem, the cost of the current process and the outcome you want. AIM recommends technology only when it is useful."],
   ["Will this replace my existing systems?", "Not necessarily. Many improvements can connect or simplify the tools you already use. The smallest solution that does the job is considered first."],
   ["Is AI suitable for every problem?", "No. Sometimes a clearer process, a simple automation or a dashboard is the better answer. You will not be sold AI for its own sake."],
-  ["Will the first call cost anything?", "No. The AI Opportunity Call is free and carries no obligation. You will leave with a clearer view of the first opportunity worth exploring."],
+  ["Will the first call cost anything?", "No. The customer growth call is free and carries no obligation. You will leave with a clearer view of the first opportunity worth exploring."],
   ["Can you work with a small team?", "Yes. AIM is designed for solo traders and small businesses that need hands-on support without employing an in-house data, automation or AI specialist."],
 ];
 

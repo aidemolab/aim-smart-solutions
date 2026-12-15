@@ -6,10 +6,10 @@ const description = "AIM Smart Solutions builds AI for solo traders and small bu
 
 export const metadata: Metadata = {
   alternates: { canonical: "/about/" },
-  title: "About AIM",
+  title: "About AIM and Founder Alaa Mostafa",
   description,
-  openGraph: { title: "About AIM | AIM Smart Solutions", description, images: [{ url: "/og-v3.png", width: 1200, height: 630, alt: "AIM Smart Solutions" }] },
-  twitter: { card: "summary_large_image", title: "About AIM | AIM Smart Solutions", description, images: ["/og-v3.png"] },
+  openGraph: { title: "About AIM and Founder Alaa Mostafa | AIM Smart Solutions", description, images: [{ url: "/og-v3.png", width: 1200, height: 630, alt: "AIM Smart Solutions" }] },
+  twitter: { card: "summary_large_image", title: "About AIM and Founder Alaa Mostafa | AIM Smart Solutions", description, images: ["/og-v3.png"] },
 };
 
 export default function About() {
@@ -32,7 +32,7 @@ export default function About() {
         </div>
       </section>
 
-      <CtaBand title="Talk to us" body="Book a free AI Opportunity Call to talk through your business and the first improvement worth exploring." />
+      <CtaBand title="Talk to us" body="Book a free customer growth call to talk through your business and the first improvement worth exploring." />
     </main>
   );
 }

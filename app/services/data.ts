@@ -12,6 +12,7 @@ export type Service = {
   useCases: string[];
   features: string[];
   demos: string[]; // demo ids from lib/demos.ts, shown on the page
+  seoTitle: string; // search result title, in the words owners search with; the H1 stays `title`
   metaDescription: string;
 };
 
@@ -39,7 +40,8 @@ export const services: Service[] = [
     ],
     features: ["Customer call handling", "Caller details captured and passed to you", "Common questions and guided conversations", "Call-backs and appointment requests"],
     demos: ["voice-receptionist"],
-    metaDescription: "AI voice agents for solo traders and small businesses: answer calls when you cannot, take caller details and appointment requests, and call new leads back.",
+    seoTitle: "AI Receptionist for Small Businesses",
+    metaDescription: "An AI receptionist for small businesses: answers calls when you cannot, takes caller details and appointment requests, and calls new leads back. Try a demo call.",
   },
   {
     slug: "sales-marketing",
@@ -64,7 +66,8 @@ export const services: Service[] = [
     ],
     features: ["Search trend and keyword research", "AI-drafted social posts", "Weekly content planning", "Local keyword ideas for your website"],
     demos: ["content-generator"],
-    metaDescription: "AI sales and marketing for solo traders and small businesses: get found with social posts, a content plan and local keyword ideas built around real searches.",
+    seoTitle: "AI Marketing for Small Businesses",
+    metaDescription: "Get found by the customers searching for you: AI-assisted social posts, a content plan and local keyword ideas built around real searches, for small businesses.",
   },
   {
     slug: "video-production",
@@ -90,7 +93,8 @@ export const services: Service[] = [
     ],
     features: ["Promo, demo and explainer videos", "Script and storyboard written with you", "AI-assisted editing, voiceover and captions", "Versions for website, LinkedIn and social media"],
     demos: [],
-    metaDescription: "Video production for solo traders and small businesses: promo, demo and explainer videos with AI-assisted editing, voiceover and captions, in versions for your website, LinkedIn and social media.",
+    seoTitle: "Promo and Explainer Videos for Business",
+    metaDescription: "Promo, demo and explainer videos for small businesses, with script, voiceover and captions included, ready for your website, LinkedIn and social media.",
   },
   {
     slug: "business-automation",
@@ -116,7 +120,8 @@ export const services: Service[] = [
     ],
     features: ["Customer enquiry workflows", "Automated information collection for quotations", "Appointment confirmations and reminders", "Email notifications and follow-up"],
     demos: [],
-    metaDescription: "Business process automation for solo traders and small businesses: automate quotes, bookings, confirmations, reminders and routine admin using the tools you already have.",
+    seoTitle: "Business Automation for Small Businesses",
+    metaDescription: "Automate quotes, bookings, confirmations, reminders and routine admin for your small business, using the tools you already have.",
   },
   {
     slug: "smart-apps",
@@ -141,7 +146,8 @@ export const services: Service[] = [
     ],
     features: ["Purpose-built tools for your business", "Instant answers from your own information", "Guided step-by-step processes", "AI explanations with human-checkable results"],
     demos: ["pharma-market-intelligence"],
-    metaDescription: "AI smart apps for solo traders and small businesses: purpose-built tools that save your team time with instant answers, guided processes and clear AI explanations.",
+    seoTitle: "Custom AI Apps for Small Businesses",
+    metaDescription: "Custom AI apps that save your team time: instant answers from your own figures and rules, guided step-by-step processes and plain-English explanations.",
   },
   {
     slug: "data-analytics",
@@ -168,7 +174,8 @@ export const services: Service[] = [
     ],
     features: ["Data preparation and quality checks", "Business dashboards and KPIs", "Sales and operating performance reports", "Decision-support analysis"],
     demos: ["supplier-risk", "sales-lead-scoring", "property-investment"],
-    metaDescription: "Data analytics, dashboards and KPI reporting for solo traders and small businesses: bring scattered figures into one clear view and plan with confidence.",
+    seoTitle: "Small Business Dashboards and Reporting",
+    metaDescription: "Dashboards, data analysis and KPI reporting for small businesses: bring figures from spreadsheets and systems into one clear view and plan with confidence.",
   },
   {
     slug: "training",
@@ -193,7 +200,8 @@ export const services: Service[] = [
     ],
     features: ["Hands-on AI workshops", "Excel and data analysis training", "SQL and reporting skills", "Team-specific training programmes"],
     demos: ["ai-skills-taster"],
-    metaDescription: "AI and data training for solo traders, small businesses and their teams: hands-on workshops in AI tools, prompting, Excel, SQL, Power BI and business automation.",
+    seoTitle: "AI Training for Small Businesses and Teams",
+    metaDescription: "Hands-on AI and data training for small businesses and their teams: workshops in AI tools, prompting, Excel, SQL, Power BI and business automation.",
   },
   {
     slug: "course-design",
@@ -219,7 +227,8 @@ export const services: Service[] = [
     ],
     features: ["Course and workshop outlines", "Session plans, slides and activities", "Learner workbooks and trainer guides", "Delivery support and guidance for your own trainers"],
     demos: ["ai-skills-taster"],
-    metaDescription: "Course design and build for solo traders and small businesses: tailored courses, workshops and training materials with slides, activities, and learner and trainer guides, from an experienced trainer.",
+    seoTitle: "Course Design and Training Materials",
+    metaDescription: "Tailored courses, workshops and training materials for your business, with slides, activities, and learner and trainer guides, from an experienced trainer.",
   },
   {
     slug: "ai-consultancy",
@@ -244,7 +253,8 @@ export const services: Service[] = [
     ],
     features: ["AI opportunity assessments", "Process and data reviews", "Tool selection and solution design", "Implementation guidance and adoption support"],
     demos: ["ai-opportunity-score"],
-    metaDescription: "AI and digital transformation consultancy for solo traders and small businesses: assess your workflows, find the AI opportunities worth pursuing and plan clear next steps.",
+    seoTitle: "AI Consultancy for Small Businesses",
+    metaDescription: "AI consultancy for small businesses: assess your workflows, find where AI would genuinely help and plan clear next steps before you spend on new tools.",
   },
 ];
 

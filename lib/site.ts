@@ -8,7 +8,7 @@ export const LOCATION = "Bolton, Greater Manchester";
 
 // The one main call to action used across the whole site.
 export const BOOKING_CTA = {
-  label: "Book a Free AI Opportunity Call",
+  label: "Book a free customer growth call",
   href: "/book-appointment/",
 } as const;
 
@@ -17,6 +17,8 @@ export type PillarId = "win-more-customers" | "save-time" | "decide-better" | "t
 export type Pillar = {
   id: PillarId;
   name: string;
+  seoTitle: string; // search result title and description, in the words owners search with
+  seoDescription: string;
   promise: string;
   intro: string;
   problems: string[];
@@ -27,6 +29,8 @@ export const pillars: Pillar[] = [
   {
     id: "win-more-customers",
     name: "Win More Customers",
+    seoTitle: "Win More Customers with AI",
+    seoDescription: "Win more customers: never miss a call or a lead again, get found by the customers searching for you, and show them clearly what your business does.",
     promise: "Never miss a lead or a call again",
     intro: "Answer every call, get found by the customers searching for you, and show them clearly what you do.",
     problems: ["Calls go unanswered while you are busy", "Customers cannot find you online", "Social posts go quiet during busy weeks", "Customers cannot see what you actually do"],
@@ -35,6 +39,8 @@ export const pillars: Pillar[] = [
   {
     id: "save-time",
     name: "Save Time",
+    seoTitle: "Save Time: Automate Admin with AI",
+    seoDescription: "Hand the repetitive admin to AI: automate quotes, bookings, reminders and routine emails, and give your team tools that make complex work simpler.",
     promise: "Hand the repetitive admin to AI",
     intro: "Automate the quoting, booking, reminders and routine steps your team repeats every day, and give people tools that make complex work simpler.",
     problems: ["The same emails and forms, every day", "Quotes held up by missing details", "Diary chasing and manual reminders", "Time lost looking things up or asking the one person who knows"],
@@ -43,6 +49,8 @@ export const pillars: Pillar[] = [
   {
     id: "decide-better",
     name: "Decide Better",
+    seoTitle: "Decide Better: Dashboards and AI Advice",
+    seoDescription: "Turn your data into clear decisions: dashboards that bring scattered figures into one view, and advice on which AI is worth your investment.",
     promise: "Turn your data into clear decisions",
     intro: "Bring scattered figures into one clear view and choose the technology that is worth your investment.",
     problems: ["Figures spread across spreadsheets and systems", "Not knowing where AI would genuinely help"],
@@ -51,6 +59,8 @@ export const pillars: Pillar[] = [
   {
     id: "train-your-team",
     name: "Train Your Team",
+    seoTitle: "Train Your Team: AI Training for Business",
+    seoDescription: "Help your team use AI with confidence: hands-on AI and data training and courses for small businesses, designed around how your team works.",
     promise: "Help your team use AI with confidence",
     intro: "Build your team's confidence with AI and data, with training and courses designed around how your team works.",
     problems: ["A team unsure how to use AI well", "Training that does not fit how your team works"],

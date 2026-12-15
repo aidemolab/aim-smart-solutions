@@ -8,8 +8,8 @@ import VideoModalLink from "../components/VideoModalLink";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/services/" },
-  title: "Services",
-  description: "AI and automation services for UK solo traders and small businesses, grouped by the four everyday pains they fix, each with a short demo video.",
+  title: "AI Services for Small Businesses",
+  description: "AI receptionists, automation, dashboards, training and more for UK solo traders and small businesses, grouped by the problem each one fixes, with demo videos.",
 };
 
 // The single overview page: the four pillars, their services, and a short demo video for each.

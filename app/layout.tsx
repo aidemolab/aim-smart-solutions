@@ -14,11 +14,11 @@ import "./demos.css";
 const plexSans = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-sans", display: "swap" });
 const plexSerif = IBM_Plex_Serif({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-serif", display: "swap" });
 
-const description = "AI that grows your business, built for you and taught to you. AIM fixes missed calls, repetitive admin, scattered data and tools nobody knows how to use, for solo traders and small businesses.";
+const description = "Win more customers with AI for solo traders and small businesses: never miss a call or a lead, get found online and cut the admin. Built for you, taught to you.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://aimsmartsolutions.tech"),
-  title: { default: "AIM Smart Solutions | AI for Solo Traders and Small Businesses", template: "%s | AIM Smart Solutions" },
+  title: { default: "AI for Small Businesses: Win More Customers | AIM Smart Solutions", template: "%s | AIM Smart Solutions" },
   description,
   openGraph: { siteName: "AIM Smart Solutions", title: "AIM Smart Solutions", description, type: "website", locale: "en_GB", images: [{ url: "/og-v3.png", width: 1200, height: 630, alt: "AIM Smart Solutions: AI that grows your business. Built for you. Taught to you." }] },
   twitter: { card: "summary_large_image", title: "AIM Smart Solutions", description, images: ["/og-v3.png"] },
