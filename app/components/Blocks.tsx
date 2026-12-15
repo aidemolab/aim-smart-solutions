@@ -81,7 +81,7 @@ export function HowWeWork({ dark = false }: { dark?: boolean }) {
   );
 }
 
-export function CtaBand({ title = "Where is your business losing customers, time or clarity?", body = "Book a free AI Opportunity Call and identify the first improvement worth exploring." }: { title?: string; body?: string }) {
+export function CtaBand({ title = "Where is your business losing customers, time or clarity?", body = "Book a free customer growth call and identify the first improvement worth exploring." }: { title?: string; body?: string }) {
   return (
     <section className="final-cta">
       <h2>{title}</h2>

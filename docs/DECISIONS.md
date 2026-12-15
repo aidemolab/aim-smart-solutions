@@ -431,3 +431,26 @@ than rewriting history; if a decision changes, add a new entry that replaces the
 - Footer: "Terms and conditions" link, and the copyright line names Alaa Mostafa, sole trader.
 - When the ICO number and address arrive, add them to privacy section 1, terms section 1 and the
   footer. Add Stripe to the processors table once payments go live.
+
+## SEO stage 1: indexing, ChatGPT search and new wording (2026-12-15)
+- Confirmed by Alaa on 15 Dec 2026. Audit before the change: `docs/seo/stage1-audit.md`.
+- **Noindex:** the homepage and AI Voice Agents page never carried noindex (checked in the live
+  HTML, headers and git history), so there was nothing to remove. Only `/live-demos/` (a redirect)
+  and the 404 page are noindex; a test now fails if any other page gets it.
+- **robots.txt:** OAI-SearchBot (ChatGPT search) is named and allowed. GPTBot is undecided and is
+  not mentioned, so it follows the `*` rule exactly as before. A test checks both.
+- **Main call to action** is now "Book a free customer growth call" (`BOOKING_CTA`); replaces
+  "Book a Free AI Opportunity Call" everywhere in site text. The booking button reads "Book my free
+  customer growth call". Wording burned into videos, video covers and `og-v3.png`, and the Vapi
+  assistants' knowledge, still say "AI Opportunity Call" until they are remade.
+- **Homepage headline** "Win more customers"; sub-line "Smart AI solutions for solo traders and
+  small businesses. Built for you. Taught to you."; the paragraph under it reuses the pillar
+  promises. This replaces the hero wording in the 2026-11-02 entry.
+- **Titles and descriptions** use the words owners search with ("AI receptionist", "for small
+  businesses"), at most 160 characters. Services and pillars have a `seoTitle` (and pillars a
+  `seoDescription`) for search results only, so page headings did not change during Google's
+  December 2026 core update.
+- **Homepage structured data:** `ProfessionalService` JSON-LD with only facts the site already
+  states (name, URL, email, founder, Bolton, social profiles).
+- **No Google Analytics:** the privacy policy says the site uses no analytics cookies, so adding
+  it is a privacy and cookie-consent change and waits for the parked legal work.

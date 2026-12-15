@@ -109,12 +109,30 @@ test("sitemap, robots.txt and a custom 404 page exist", () => {
     const loc = `<loc>https://aimsmartsolutions.tech/${route ? route + "/" : ""}</loc>`;
     assert.ok(sitemap.includes(loc), `sitemap is missing ${label(route)}`);
   }
-  assert.match(readFileSync(join(out, "robots.txt"), "utf8"), /Sitemap: https:\/\/aimsmartsolutions\.tech\/sitemap\.xml/);
+  const robots = readFileSync(join(out, "robots.txt"), "utf8");
+  assert.match(robots, /Sitemap: https:\/\/aimsmartsolutions\.tech\/sitemap\.xml/);
+  assert.match(robots, /User-Agent: OAI-SearchBot\nAllow: \//, "robots.txt must allow OAI-SearchBot (ChatGPT search)");
+  assert.doesNotMatch(robots, /Disallow/, "robots.txt must not block any part of the site");
+  assert.doesNotMatch(robots, /GPTBot/, "GPTBot is undecided: robots.txt must not name it");
   assert.match(readFileSync(join(out, "404.html"), "utf8"), /could not find/);
 });
 
+test("only the redirect page and the 404 are kept out of search results", () => {
+  for (const route of routes.filter((r) => r !== "live-demos")) {
+    assert.doesNotMatch(page(route), /<meta name="robots" content="[^"]*noindex/, `${label(route)} is marked noindex`);
+  }
+});
+
+test("the homepage tells search engines who the business is", () => {
+  const ld = page("").match(/<script type="application\/ld\+json">([^<]+)<\/script>/)?.[1];
+  assert.ok(ld, "homepage has no JSON-LD");
+  const data = JSON.parse(ld);
+  assert.equal(data["@type"], "ProfessionalService");
+  assert.equal(data.url, "https://aimsmartsolutions.tech/");
+});
+
 test("every page offers the one main call to action", () => {
-  const cta = new RegExp(`href="${base}/book-appointment/"[^>]*>Book a Free AI Opportunity Call`);
+  const cta = new RegExp(`href="${base}/book-appointment/"[^>]*>Book a free customer growth call`);
   for (const route of routes) assert.match(page(route), cta, `${label(route)} lacks the main call to action`);
 });
 
@@ -336,8 +354,8 @@ test("contact forms check fields themselves and show a message under each field"
 test("home hero: main promise, sub-line, and the live call demo with its Live badge", () => {
   const html = page("");
   const hero = html.slice(html.indexOf('class="funnel-hero voice-hero"'), html.indexOf("</section>", html.indexOf('class="funnel-hero voice-hero"')));
-  assert.match(hero, /<h1[^>]*>Smart AI solutions that help businesses grow<\/h1>/, "hero headline");
-  assert.match(hero, /AI that grows your business\. Built for you\. Taught to you\./, "hero sub-line");
+  assert.match(hero, /<h1[^>]*>Win more customers<\/h1>/, "hero headline");
+  assert.match(hero, /Smart AI solutions for solo traders and small businesses\. Built for you\. Taught to you\./, "hero sub-line");
   assert.match(hero, /Try it now: our AI receptionist calls you in seconds\./, "line above the call panel");
   assert.match(hero, /class="demo-badge is-live">Live</, "the call demo needs its Live badge");
   assert.match(hero, /name="mobile"/, "no mobile field in the hero demo");

@@ -19,7 +19,7 @@ Read this and `docs/DECISIONS.md` before changing anything. British English thro
 ## Content rules
 - No testimonials, client logos, savings figures or performance claims.
 - Every demo carries a badge: "Live" or "Illustrative data" (use `DemoBadge`).
-- One main call to action site-wide: "Book a Free AI Opportunity Call" → `/book-appointment/`
+- One main call to action site-wide: "Book a free customer growth call" → `/book-appointment/`
   (use the `BOOKING_CTA` constants in `lib/site.ts`).
 - Do not invent facts about the business, the founder or results.
 - The AI call-back stays off until Turnstile keys are added. Do not describe it as working.
@@ -30,7 +30,9 @@ Read this and `docs/DECISIONS.md` before changing anything. British English thro
 - Check every layout change, and take review screenshots, at 390, 1024, 1280, 1366 and 1440px wide.
   No text squashed into narrow columns, no unequal cards in a row, no content in a narrow strip
   with large empty margins.
-- Every page has a unique title and meta description.
+- Every page has a unique title and meta description. Descriptions stay at 160 characters or
+  fewer; titles use the words owners search with (see `seoTitle` on services and pillars).
+- Never add noindex to a real page; only `/live-demos/` (a redirect) and the 404 carry it.
 
 ## Facts
 - Business: AIM Smart Solutions, founder Alaa Mostafa (PhD, physics), Bolton, Greater Manchester.

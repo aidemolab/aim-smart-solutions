@@ -25,9 +25,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const slug = (await params).slug;
   const pillar = pillarBySlug(slug);
   if (pillar) {
-    const description = `${pillar.promise}. ${pillar.intro}`;
+    const description = pillar.seoDescription;
     return {
-      title: `${pillar.name}: ${pillar.promise}`,
+      title: pillar.seoTitle,
       alternates: { canonical: `/services/${pillar.id}/` },
       description,
       openGraph: { title: `${pillar.name} | AIM Smart Solutions`, description, images: [{ url: "/og-v3.png", width: 1200, height: 630, alt: "AIM Smart Solutions" }] },
@@ -36,10 +36,10 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const service = serviceBySlug(slug);
   if (!service) return {};
   return {
-    title: service.title,
+    title: service.seoTitle,
     alternates: { canonical: `/services/${service.slug}/` },
     description: service.metaDescription,
-    openGraph: { title: `${service.title} | AIM Smart Solutions`, description: service.metaDescription, images: [{ url: "/og-v3.png", width: 1200, height: 630, alt: "AIM Smart Solutions" }] },
+    openGraph: { title: `${service.seoTitle} | AIM Smart Solutions`, description: service.metaDescription, images: [{ url: "/og-v3.png", width: 1200, height: 630, alt: "AIM Smart Solutions" }] },
   };
 }
 
@@ -120,7 +120,7 @@ export default async function ServicePage({ params }: Params) {
   // AI Voice Agents opens with the cost of missed calls and adds the AI Receptionist offer
   // before its demo; otherwise every service page has the same sections in the same order.
   const story = service.slug === "ai-voice-agents";
-  const ctaBand = <CtaBand title={`Could ${service.name} help your business?`} body="Book a free AI Opportunity Call. We will look at where it fits and whether it is the right first step." />;
+  const ctaBand = <CtaBand title={`Could ${service.name} help your business?`} body="Book a free customer growth call. We will look at where it fits and whether it is the right first step." />;
 
   return (
     <main id="main" className="services-main">

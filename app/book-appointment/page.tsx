@@ -111,7 +111,7 @@ export default function BookAppointmentPage() {
               <FieldError name="slot" errors={errors} />
             </fieldset>
             <p className="booking-reassurance">Your details are used only to arrange and prepare for this conversation.</p>
-            <button type="submit" disabled={state === "submitting"}>{state === "submitting" ? "Booking…" : "Book my free AI Opportunity Call"}</button>
+            <button type="submit" disabled={state === "submitting"}>{state === "submitting" ? "Booking…" : "Book my free customer growth call"}</button>
           </>}
           {message && <p className={`submission-message ${state === "slotsError" ? "error" : state}`} role="status" aria-live="polite">{message}</p>}
           {state === "slotsError" && <button className="retry-button" type="button" onClick={loadSlots}>Try again</button>}
