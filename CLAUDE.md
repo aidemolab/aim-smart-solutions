@@ -18,7 +18,9 @@ Read this and `docs/DECISIONS.md` before changing anything. British English thro
 
 ## Content rules
 - No testimonials, client logos, savings figures or performance claims.
-- Every demo carries a badge: "Live" or "Illustrative data" (use `DemoBadge`).
+- Every demo carries a badge: "Live" or "Illustrative data" (use `DemoBadge`). On the journey
+  pages "See it working" uses "Working demo", "Concept with sample data" or "In development".
+- The customer journey (steps, wording, badges, demo links) lives in `lib/journey.ts`.
 - One main call to action site-wide: "Book a free customer growth call" → `/book-appointment/`
   (use the `BOOKING_CTA` constants in `lib/site.ts`).
 - Do not invent facts about the business, the founder or results.

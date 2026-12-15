@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { withBase } from "@/lib/base-path";
+import { JOURNEY_THREAD } from "@/lib/journey";
 import { BOOKING_CTA, CONTACT_EMAIL, LOCATION, SOCIAL, pillars } from "@/lib/site";
 import { serviceBySlug } from "../services/data";
 
@@ -17,6 +18,7 @@ export default function SiteFooter() {
           <img src={withBase("/aim-logo.webp")} alt="AIM Smart Solutions" width={320} height={208} loading="lazy" />
         </Link>
         <p>AI, automation and data solutions for UK solo traders and small businesses.</p>
+        <p className="footer-thread">{JOURNEY_THREAD}</p>
         <p className="footer-contact"><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a><br />{LOCATION} · Supporting businesses across the UK</p>
         <ul className="footer-social" aria-label="Follow AIM Smart Solutions">
           {SOCIAL.map((s) => (
