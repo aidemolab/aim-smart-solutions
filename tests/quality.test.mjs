@@ -2,7 +2,7 @@
 // titles, descriptions, sharing image, links, sitemap, 404, call to action,
 // demo badges and the honesty rules in CLAUDE.md.
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -117,9 +117,42 @@ test("sitemap, robots.txt and a custom 404 page exist", () => {
   assert.match(readFileSync(join(out, "404.html"), "utf8"), /could not find/);
 });
 
-test("only the redirect page and the 404 are kept out of search results", () => {
+// Stage 3: Prospect Finder is hidden, so its route is noindex too. Exactly these pages may carry
+// noindex, checked across every HTML file in the export.
+const NOINDEX_ALLOWED = ["404.html", "404/index.html", "_not-found/index.html", "live-demos/index.html", "prospect-finder/index.html"];
+const PF_ON = process.env.NEXT_PUBLIC_PROSPECT_FINDER === "on";
+const htmlFiles = (dir, prefix = "") => readdirSync(dir).flatMap((name) => {
+  const rel = prefix ? `${prefix}/${name}` : name;
+  if (name === "_next") return [];
+  return statSync(join(dir, name)).isDirectory() ? htmlFiles(join(dir, name), rel) : name.endsWith(".html") ? [rel] : [];
+});
+
+test("only the redirect page, the 404 and the hidden Prospect Finder are kept out of search results", () => {
   for (const route of routes.filter((r) => r !== "live-demos")) {
     assert.doesNotMatch(page(route), /<meta name="robots" content="[^"]*noindex/, `${label(route)} is marked noindex`);
+  }
+  const noindex = htmlFiles(out).filter((f) => /<meta name="robots" content="[^"]*noindex/.test(readFileSync(join(out, f), "utf8")));
+  for (const file of noindex) assert.ok(NOINDEX_ALLOWED.includes(file), `${file} is marked noindex but is not allowed to be`);
+  if (PF_ON) assert.ok(noindex.includes("prospect-finder/index.html"), "Prospect Finder must be noindex");
+});
+
+test("Prospect Finder is hidden: off by default, noindex, not in the sitemap and not linked anywhere", () => {
+  assert.doesNotMatch(readFileSync(join(out, "sitemap.xml"), "utf8"), /prospect-finder/, "Prospect Finder is in the sitemap");
+  for (const route of [...routes, "404"]) {
+    const other = route === "404" ? readFileSync(join(out, "404.html"), "utf8") : page(route);
+    assert.doesNotMatch(other, /href="[^"]*prospect-finder|Prospect Finder/i, `${label(route)} links to or mentions Prospect Finder`);
+  }
+  if (PF_ON) {
+    const html = page("prospect-finder");
+    assert.match(html, /<meta name="robots" content="noindex, nofollow/, "Prospect Finder must be noindex, nofollow");
+    assert.match(html, /<h1>Prospect Finder<\/h1>/, "with the switch on, the screens should be built");
+  } else {
+    assert.ok(!existsSync(join(out, "prospect-finder")), "with the switch off, /prospect-finder/ must not be built");
+    // The sample data and screens must not ship in the public build at all.
+    const js = htmlFiles(out).map((f) => readFileSync(join(out, f), "utf8")).join("") +
+      readdirSync(join(out, "_next", "static", "chunks"), { recursive: true }).filter((f) => String(f).endsWith(".js"))
+        .map((f) => readFileSync(join(out, "_next", "static", "chunks", String(f)), "utf8")).join("");
+    assert.doesNotMatch(js, /Northgate Lettings|Run Prospect Finder|aim-pf-state/, "Prospect Finder code shipped while the switch is off");
   }
 });
 
