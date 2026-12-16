@@ -1,19 +1,21 @@
 // Prospect Finder guardrails, in code from day one. Every run passes through these:
 //   1. Businesses only: people and unknown subjects are dropped.
 //   2. Published contact details only: contacts must come from a published business source.
-//   3. Sole traders are flagged, so the owner reviews them with care.
+//   3. The business type the brief chose decides what is kept (solo traders, micro or small
+//      businesses, or any). The sole-trader label follows that choice and never switches on by
+//      default; "Not on Companies House" is a label, not a fact.
 //   4. Anything personal is dropped (personal names, home addresses, personal emails and so on).
 //   5. No LinkedIn data: LinkedIn pages and links are dropped before they are read.
 //   6. No AI cold-calling and no sending: the app has no way to contact anyone (see NEVER).
 //   7. One run per visitor per day (canRunToday in the browser; pf_run_claim in the database).
 //   8. A source link on every fact: a fact without an https source link is dropped.
 
-import type { Brief, Business, Dropped, Fact, RawFact, RawPage, RegionId } from "./types.ts";
+import type { Brief, Business, BusinessType, CompanySize, Dropped, Fact, RawFact, RawPage, RegionId, RegisterStatus } from "./types.ts";
 
 // The only facts the app keeps. Anything else the reader finds is dropped.
 export const FACT_KINDS = [
   "name", "sector", "services", "town", "website", "business-phone", "business-email",
-  "description", "opening-hours", "registered-office", "company-status",
+  "description", "opening-hours", "registered-office", "company-status", "business-address", "rating",
 ] as const;
 
 // Contact facts: kept only when the business itself or a public register published them.
@@ -58,6 +60,9 @@ export function checkBrief(brief: Brief): string[] {
   }
   if (brief.region !== "greater-manchester" && brief.region !== "uk") problems.push("Choose a region.");
   if (!Number.isInteger(brief.maxResults) || brief.maxResults < 1 || brief.maxResults > 10) problems.push("Ask for between 1 and 10 suggestions.");
+  if (!["solo", "micro", "small", "any"].includes(brief.businessType)) problems.push("Choose the type of business.");
+  const town = (brief.town ?? "").trim();
+  if (town && (town.length > 60 || !/^[\p{L}0-9 ,.'&-]+$/u.test(town))) problems.push("Give the town or area in 60 characters or fewer, using letters and numbers only.");
   return problems;
 }
 
@@ -75,7 +80,23 @@ function checkFact(fact: RawFact, page: RawPage): { keep: Fact } | { drop: strin
 }
 
 // Read + guardrails: turns search results into businesses, dropping what the rules do not allow.
-export function readAndFilter(pages: RawPage[], region: RegionId, includeSoleTraders: boolean): { businesses: Business[]; dropped: Dropped[] } {
+// Which businesses each type keeps. Micro and small keep registered companies; a known size that
+// does not match is left out, and an unknown size is kept and labelled "Not known".
+export function keepsType(type: BusinessType, register: RegisterStatus, size: CompanySize | null): boolean {
+  if (type === "any") return true;
+  if (type === "solo") return register === "not-found";
+  if (register !== "registered") return false;
+  return size === "not-known" || size === null || size === type;
+}
+
+const TYPE_REASON: Record<BusinessType, string> = {
+  solo: "on Companies House or not checked (the brief asked for solo traders)",
+  micro: "not a registered micro business (the brief asked for micro businesses)",
+  small: "not a registered small business (the brief asked for small businesses)",
+  any: "",
+};
+
+export function readAndFilter(pages: RawPage[], region: RegionId, businessType: BusinessType): { businesses: Business[]; dropped: Dropped[] } {
   const dropped: Dropped[] = [];
   const groups = new Map<string, RawPage[]>();
   for (const page of pages) {
@@ -92,8 +113,12 @@ export function readAndFilter(pages: RawPage[], region: RegionId, includeSoleTra
     if (entity === "person") { dropped.push({ what: "A private individual", reason: "businesses only: people are never suggested" }); continue; }
     if (entity === "unknown") { dropped.push({ what: label, reason: "could not confirm it is a business" }); continue; }
     if (!group.some((p) => p.region.includes(region))) { dropped.push({ what: label, reason: "outside the chosen region" }); continue; }
-    const soleTrader = entity === "sole-trader";
-    if (soleTrader && !includeSoleTraders) { dropped.push({ what: label, reason: "sole trader (left out by the brief)" }); continue; }
+    // Sample pages carry no register status: a company counts as registered, anything else not.
+    const register: RegisterStatus = group.find((p) => p.register)?.register ?? (entity === "company" ? "registered" : "not-found");
+    const size: CompanySize | null = register === "registered" ? group.find((p) => p.size)?.size ?? "not-known" : null;
+    if (!keepsType(businessType, register, size)) { dropped.push({ what: label, reason: TYPE_REASON[businessType] }); continue; }
+    // A plain label that follows the type chosen, never on by default.
+    const soleTrader = businessType === "solo";
 
     const facts: Fact[] = [];
     for (const page of group) {
@@ -106,7 +131,7 @@ export function readAndFilter(pages: RawPage[], region: RegionId, includeSoleTra
     const name = facts.find((f) => f.kind === "name")?.value;
     if (!name) { dropped.push({ what: label, reason: "no sourced name left after the checks" }); continue; }
     const sources = [...new Map(facts.map((f) => [f.sourceUrl, { url: f.sourceUrl, name: f.sourceName }])).values()];
-    businesses.push({ key, name, town: group[0].town, entityType: entity, soleTrader, facts, sources });
+    businesses.push({ key, name, town: group[0].town, entityType: entity, soleTrader, register, size, facts, sources });
   }
   return { businesses, dropped };
 }

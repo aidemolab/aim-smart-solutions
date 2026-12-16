@@ -11,10 +11,10 @@ import DemoBadge from "../components/DemoBadge";
 import NewTabLink from "../components/NewTabLink";
 import Turnstile from "../components/Turnstile";
 import { runProspectFinder } from "./run-client";
-import { PIPELINE_STAGES, REGIONS, type ProspectFinderSettings } from "../../supabase/functions/_shared/prospect-finder/settings.ts";
+import { BUSINESS_TYPES, PIPELINE_STAGES, REGIONS, type ProspectFinderSettings } from "../../supabase/functions/_shared/prospect-finder/settings.ts";
 import { RUN_KEY, canRunToday } from "../../supabase/functions/_shared/prospect-finder/guardrails.ts";
 import { SAMPLE_BRIEF } from "../../supabase/functions/_shared/prospect-finder/sample-data.ts";
-import type { Brief, PipelineStage, RegionId, ReviewDecision, RunResult, ScoredBusiness } from "../../supabase/functions/_shared/prospect-finder/types.ts";
+import type { Brief, Business, BusinessType, PipelineStage, RegionId, ReviewDecision, RunResult, ScoredBusiness } from "../../supabase/functions/_shared/prospect-finder/types.ts";
 
 type Screen = "brief" | "results" | "card" | "review" | "pipeline" | "report";
 type Saved = {
@@ -34,6 +34,13 @@ const SCREENS: { id: Screen; label: string }[] = [
   { id: "report", label: "Report" },
 ];
 const FLOW = ["Brief", "Search", "Read", "Score", "Suggest", "Review", "Follow up"];
+
+// Plain labels from the Companies House check. "Not on Companies House" is a label, not a fact.
+function registerLabel(b: Pick<Business, "register" | "size">): string {
+  if (b.register === "registered") return `Registered company · size: ${b.size === "micro" ? "micro" : b.size === "small" ? "small" : "Not known"}`;
+  if (b.register === "not-found") return "Not on Companies House";
+  return "Companies House not checked";
+}
 
 function load(): Saved {
   try { return { ...EMPTY, ...JSON.parse(localStorage.getItem(STATE_KEY) ?? "{}") }; } catch { return EMPTY; }
@@ -172,8 +179,16 @@ function BriefScreen({ settings, ranToday, hasResult, onRun, onSeeResults }: {
               {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </label>
-          <label className="pf-choice"><input type="checkbox" checked={brief.includeSoleTraders} onChange={(e) => setBrief({ ...brief, includeSoleTraders: e.target.checked })} /> Include sole traders (flagged for care)</label>
+          <label>Type of business
+            <select value={brief.businessType} onChange={(e) => setBrief({ ...brief, businessType: e.target.value as BusinessType })}>
+              {(Object.keys(BUSINESS_TYPES) as BusinessType[]).map((id) => <option key={id} value={id}>{BUSINESS_TYPES[id].label}</option>)}
+            </select>
+          </label>
         </div>
+        <p className="pf-hint">{BUSINESS_TYPES[brief.businessType].hint}.</p>
+        <label>Town or area (optional)
+          <input value={brief.town ?? ""} maxLength={60} placeholder="For example, Bolton" onChange={(e) => setBrief({ ...brief, town: e.target.value })} />
+        </label>
         {problems.length > 0 && <ul className="pf-problems" role="alert">{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
         {ranToday || usedToday ? (
           <div className="pf-limit">
@@ -192,7 +207,7 @@ function BriefScreen({ settings, ranToday, hasResult, onRun, onSeeResults }: {
         <ul>
           <li>Businesses only. Private individuals are never suggested.</li>
           <li>Published business contact details only.</li>
-          <li>Sole traders are flagged, so you can review them with care.</li>
+          <li>You choose the type of business. The sole-trader label follows that choice.</li>
           <li>Anything personal is removed.</li>
           <li>No LinkedIn data.</li>
           <li>No AI cold-calling, and the app never sends messages.</li>
@@ -224,7 +239,8 @@ function ResultsScreen({ result, decisions, onOpen, onReport }: { result: RunRes
           <li key={b.key} className="pf-panel pf-result">
             <div className="pf-result-top"><ScorePill score={b.score} /><span className="pf-status">{decisionLabel(decisions[b.key])}</span></div>
             <h3>{b.name}</h3>
-            <p className="pf-town">{b.town}{b.soleTrader && <span className="pf-flag">Sole trader: review with care</span>}</p>
+            <p className="pf-town">{b.town}{b.soleTrader && <span className="pf-flag">Sole trader</span>}</p>
+            {b.register && <p className="pf-register">{registerLabel(b)}</p>}
             <ul className="pf-reasons">{b.reasons.slice(0, 3).map((r) => <li key={r.text}>{r.text}</li>)}</ul>
             <button type="button" className="button secondary" onClick={() => onOpen(b.key)}>Open business card</button>
           </li>
@@ -248,7 +264,8 @@ function BusinessCard({ business, decision, note, onDecide, onNote, onBack }: {
         <article className="pf-panel">
           <div className="pf-result-top"><ScorePill score={business.score} /><span className="pf-status">{decisionLabel(decision)}</span></div>
           <h2 id="pf-card-title">{business.name}</h2>
-          <p className="pf-town">{business.town} · {business.entityType.replace("-", " ")}{business.soleTrader && <span className="pf-flag">Sole trader: the details may relate to one person, so review with care</span>}</p>
+          <p className="pf-town">{business.town}{business.soleTrader && <span className="pf-flag">Sole trader: the details may relate to one person, so review with care</span>}</p>
+          {business.register && <p className="pf-register">{registerLabel(business)}</p>}
           <table className="pf-facts">
             <caption className="sr-only">Facts about {business.name}, each with its source</caption>
             <thead><tr><th scope="col">Detail</th><th scope="col">Value</th><th scope="col">Source</th></tr></thead>
@@ -353,7 +370,7 @@ function ReportScreen({ result, decisions, stages }: { result: RunResult; decisi
     <section className="pf-screen pf-report" aria-labelledby="pf-report-title">
       <div className="pf-screen-head">
         <h2 id="pf-report-title">Report</h2>
-        <p>Run on {new Date(result.startedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}, {result.mode === "live" ? "live web search" : "sample data"}. <button type="button" className="pf-link" onClick={() => window.print()}>Print</button></p>
+        <p>Run on {new Date(result.startedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}, {result.mode === "live" ? "live search (Maps, Companies House and business websites)" : "sample data"}. <button type="button" className="pf-link" onClick={() => window.print()}>Print</button></p>
       </div>
       <div className="pf-report-grid">
         <article className="pf-panel">
@@ -362,7 +379,8 @@ function ReportScreen({ result, decisions, stages }: { result: RunResult; decisi
             <dt>Looking for</dt><dd>{result.brief.sector}</dd>
             <dt>Good fit</dt><dd>{result.brief.idealCustomer || "Not given"}</dd>
             <dt>Region</dt><dd>{REGIONS[result.brief.region].label}</dd>
-            <dt>Sole traders</dt><dd>{result.brief.includeSoleTraders ? "Included, flagged" : "Left out"}</dd>
+            <dt>Type of business</dt><dd>{BUSINESS_TYPES[result.brief.businessType]?.label ?? "Any"}</dd>
+            {result.brief.town && <><dt>Town or area</dt><dd>{result.brief.town}</dd></>}
           </dl>
         </article>
         <article className="pf-panel">

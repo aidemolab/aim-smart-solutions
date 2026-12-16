@@ -531,3 +531,14 @@ than rewriting history; if a decision changes, add a new entry that replaces the
   `next/font/google`. Reason: on 16 Dec 2026 the GitHub Pages build failed twice fetching the
   fonts from Google ("next/font/google queries have exactly one entry"), so the build no longer
   depends on Google. Same typeface, weights and CSS variables; visitors still never contact Google.
+
+## Prospect Finder data: Firecrawl Alexandria first, and a business-type choice (2026-12-16)
+- Alaa's rule: Firecrawl Alexandria is the main data source, and open-web search comes second.
+  Live search uses Alexandria Maps (`firecrawl-maps` `businesses/search`), then Companies House
+  (`companies/advanced_search`), then the business's own website. The plain web search is no
+  longer used.
+- The brief asks for the business type: Solo traders, Micro businesses, Small businesses or Any
+  (the default). The sole-trader label follows that choice and never switches on by default.
+  "Not on Companies House" is a label, never a fact.
+- Spend limits are secrets: `PROSPECT_FINDER_MAPS_PAGES` (3), `PROSPECT_FINDER_CH_CHECKS` (10),
+  `PROSPECT_FINDER_SITE_READS` (10). Details: `docs/prospect-finder.md`.

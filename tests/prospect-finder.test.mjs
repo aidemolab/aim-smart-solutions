@@ -54,10 +54,13 @@ test("businesses only; nothing personal; no LinkedIn; published contacts only; s
     }
   }
   assert.ok(result.dropped.some((d) => d.reason === "contact detail not published by the business"), "the unpublished contact was not dropped");
-  const hartley = all(result).find((b) => b.name === "Hartley Homes Lettings");
-  assert.ok(hartley?.soleTrader, "the sole trader is not flagged");
-  const without = await run("greater-manchester", { includeSoleTraders: false });
-  assert.ok(!all(without).some((b) => b.soleTrader), "sole traders should be left out when the brief says so");
+  // The sole-trader label follows the type chosen: never on by default ("any").
+  assert.ok(!all(result).some((b) => b.soleTrader), "the sole-trader label must not switch on by default");
+  const solo = await run("greater-manchester", { businessType: "solo" });
+  assert.ok(all(solo).some((b) => b.name === "Hartley Homes Lettings"), "the solo trader is kept when solo traders are chosen");
+  assert.ok(all(solo).every((b) => b.soleTrader && b.register === "not-found"), "solo runs keep only businesses not on Companies House, labelled");
+  const small = await run("greater-manchester", { businessType: "small" });
+  assert.ok(all(small).length > 0 && all(small).every((b) => b.register === "registered" && !b.soleTrader), "small runs keep only registered companies");
 });
 
 test("the region is respected", async () => {
