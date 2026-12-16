@@ -73,7 +73,7 @@ export type StageCount = { stage: "Search" | "Read" | "Score" | "Suggest"; count
 
 export type RunResult = {
   brief: Brief;
-  mode: "sample";
+  mode: "sample" | "live";
   startedAt: string;
   suggestions: ScoredBusiness[];
   belowThreshold: ScoredBusiness[];
