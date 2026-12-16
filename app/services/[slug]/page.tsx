@@ -12,6 +12,7 @@ import SkillsTaster from "../../components/demos/SkillsTaster";
 import ContentGenerator from "../../components/demos/ContentGenerator";
 import DemoCall from "../../components/demos/DemoCall";
 import PillarPage from "../PillarPage";
+import { JourneyLinks } from "../../components/Journey";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -147,6 +148,7 @@ export default async function ServicePage({ params }: Params) {
           <BookingButton />
           <TryDemoButton service={service} />
         </div>
+        <JourneyLinks services={[service.slug]} label="Part of the customer journey:" />
       </section>
 
       {story && <CostOfWaiting />}

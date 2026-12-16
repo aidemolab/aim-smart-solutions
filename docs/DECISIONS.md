@@ -454,3 +454,23 @@ than rewriting history; if a decision changes, add a new entry that replaces the
   states (name, URL, email, founder, Bolton, social profiles).
 - **No Google Analytics:** the privacy policy says the site uses no analytics cookies, so adding
   it is a privacy and cookie-consent change and waits for the parked legal work.
+
+## Stage 2: the four-step customer journey (2026-12-15)
+- Confirmed by Alaa on 15 Dec 2026: pitch "Win more customers", thread "AI finds the
+  opportunities. You build the relationships." on every page (site footer and journey pages),
+  four-step visitor journey, supervised pilot with founding clients. Defaults from the plan, each
+  changeable in one place, `lib/journey.ts`.
+- **Steps and URLs:** 1 Get found (`/journey/get-found/`), 2 Never miss an enquiry
+  (`/journey/never-miss-an-enquiry/`), 3 Follow up and win (`/journey/follow-up-and-win/`),
+  4 Keep and grow (`/journey/keep-and-grow/`). Step 4 is shown as "Concept, in development".
+- **Homepage:** a four-step strip under the hero; the rest of the page is unchanged.
+- **Step pages:** "What AI does", "What you do", "See it working", a "We teach you to run it"
+  panel linking to Train Your Team, a "See what works" strip of the three dashboard demos, the
+  booking call to action, and links to the services behind the step.
+- **Badges on "See it working"** (DemoBadge): "Working demo" (works today), "Concept with sample
+  data" (runs on fictional data: the dashboards), "In development" (nothing to try yet). Demo
+  cards elsewhere keep "Live" / "Illustrative data".
+- **Re-linking:** service and pillar pages show which journey step they belong to. No URL changed
+  and no existing wording was rewritten (Google's December 2026 core update).
+- Journey pages are in the sitemap; tests cover the strip, the three blocks, the badges and the
+  thread.
