@@ -4,6 +4,7 @@ import Link from "next/link";
 import { SITE_URL, type Pillar } from "@/lib/site";
 import { serviceBySlug } from "./data";
 import { CtaBand } from "../components/Blocks";
+import { JourneyLinks } from "../components/Journey";
 
 export default function PillarPage({ pillar }: { pillar: Pillar }) {
   const services = pillar.services.map(serviceBySlug).filter((service) => service !== undefined);
@@ -28,6 +29,7 @@ export default function PillarPage({ pillar }: { pillar: Pillar }) {
             <h1>{pillar.name}</h1>
             <p className="pillar-promise">{pillar.promise}</p>
             <p>{pillar.intro}</p>
+            <JourneyLinks services={pillar.services} label="Where these services fit in the customer journey:" />
           </div>
           <ul className="pillar-problems" aria-label="Sounds familiar?">
             {pillar.problems.map((problem) => <li key={problem}>{problem}</li>)}

@@ -17,6 +17,7 @@ const routes = [
   "services/video-production", "services/course-design",
   "services/win-more-customers", "services/save-time", "services/decide-better", "services/train-your-team", "live-demos", "about", "contact",
   "book-appointment", "business-enquiry", "instant-quote", "privacy", "terms",
+  "journey/get-found", "journey/never-miss-an-enquiry", "journey/follow-up-and-win", "journey/keep-and-grow",
 ];
 
 const label = (route) => route || "/";
@@ -394,6 +395,51 @@ test("home hero: main promise, sub-line, and the live call demo with its Live ba
   assert.match(hero, /name="mobile"/, "no mobile field in the hero demo");
   assert.match(hero, /I agree to receive one demo call from Aim Smart Solutions(&#x27;|') AI receptionist/, "consent wording missing");
   assert.match(hero, /class="hero-actions"[\s\S]*?href="\/book-appointment\/"/, "the hero keeps its booking button (the header button fades against it)");
+});
+
+// Stage 2 (confirmed by Alaa, 15 Dec 2026): the four-step customer journey.
+const steps = [["get-found", "Get found"], ["never-miss-an-enquiry", "Never miss an enquiry"], ["follow-up-and-win", "Follow up and win"], ["keep-and-grow", "Keep and grow"]];
+
+test("homepage shows the four journey steps under the hero, linking to each step page", () => {
+  const html = page("");
+  const strip = html.slice(html.indexOf('class="growth-steps"'), html.indexOf("</ol>", html.indexOf('class="growth-steps"')));
+  assert.ok(html.indexOf('class="growth-steps"') > html.indexOf('class="funnel-hero voice-hero"'), "the journey strip should sit under the hero");
+  assert.ok(html.indexOf('class="growth-steps"') < html.indexOf('id="pillars-title"'), "the journey strip should come before the pillars");
+  steps.forEach(([slug, name], i) => {
+    assert.ok(strip.includes(`href="${base}/journey/${slug}/"`), `strip does not link to ${slug}`);
+    assert.match(strip, new RegExp(`Step (<!-- -->)?${i + 1}(<!-- -->)?: </span>${name}`), `strip is missing step ${i + 1}: ${name}`);
+  });
+  assert.match(strip, /class="growth-step-stage">Concept, in development</, "step 4 should be shown as a concept, in development");
+});
+
+test("each step page has What AI does, What you do and See it working with honest badges", () => {
+  for (const [slug, name] of steps) {
+    const html = page(`journey/${slug}`);
+    assert.match(html, new RegExp(`<h1>${name}</h1>`), `${slug}: heading`);
+    assert.match(html, /<h2>What AI does<\/h2>/, `${slug}: no What AI does block`);
+    assert.match(html, /<h2>What you do<\/h2>/, `${slug}: no What you do block`);
+    const see = html.slice(html.indexOf('id="see-it-working"'), html.indexOf("</section>", html.indexOf('id="see-it-working"')));
+    assert.match(see, /See it working/, `${slug}: no See it working block`);
+    const cards = see.split('class="growth-see-card"').slice(1);
+    assert.ok(cards.length > 0, `${slug}: nothing in See it working`);
+    for (const card of cards) assert.match(card, /class="demo-badge is-(live|illustrative|dev)">(Working demo|Concept with sample data|In development)</, `${slug}: a See it working item has no badge`);
+    assert.match(html, /AI finds the opportunities\. You build the relationships\./, `${slug}: no journey thread`);
+    assert.match(html, /We teach you to run it\.[^]*?href="(\/aim-smart-solutions)?\/services\/train-your-team\/"/, `${slug}: no training panel linking to Train Your Team`);
+    assert.match(html, /See what works\./, `${slug}: no See what works strip`);
+    for (const app of ["aim-sales-lead-scoring-demo", "aim-supplier-risk-demo", "aim-property-investment-demo"]) assert.ok(html.includes(`https://aidemolab.github.io/${app}/`), `${slug}: See what works does not link to ${app}`);
+  }
+  // Step 4 is a concept: nothing claims to work yet.
+  const four = page("journey/keep-and-grow");
+  const see4 = four.slice(four.indexOf('id="see-it-working"'), four.indexOf("</section>", four.indexOf('id="see-it-working"')));
+  assert.doesNotMatch(see4.replace(/<p class="growth-badges">[^]*?<\/p>/, ""), /Working demo|class="demo-try"/, "step 4 should have nothing marked as working");
+  assert.match(four, /Concept, in development/, "step 4 should say it is a concept, in development");
+});
+
+test("the journey thread is on every page, and service and pillar pages link into the journey", () => {
+  for (const route of routes) assert.match(page(route), /AI finds the opportunities\. You build the relationships\./, `${label(route)} has no journey thread`);
+  for (const route of ["services/ai-voice-agents", "services/sales-marketing", "services/business-automation", "services/data-analytics", "services/win-more-customers", "services/save-time", "services/decide-better"]) {
+    assert.match(page(route), /class="growth-links"[^]*?href="(\/aim-smart-solutions)?\/journey\//, `${route} does not link into the journey`);
+  }
 });
 
 test("fonts are IBM Plex, served from this site", () => {

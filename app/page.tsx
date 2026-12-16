@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { BookingButton, PillarCards } from "./components/Blocks";
 import DemoBadge from "./components/DemoBadge";
 import DemoCall from "./components/demos/DemoCall";
+import { JourneyStrip } from "./components/Journey";
 import { CONTACT_EMAIL, FOUNDER, SITE_NAME, SITE_URL, SOCIAL } from "@/lib/site";
 
 // Who the business is, for search engines and AI search (only facts the site already states).
@@ -51,6 +52,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <JourneyStrip />
 
       <section className="section pillars-section" id="services" aria-labelledby="pillars-title">
         <div className="section-intro"><div><h2 id="pillars-title">Four everyday pains, and a team ready to use the fix.</h2></div><p>Every service starts with a business pain, not a technology: win more customers, save time, decide better and train your team to use it. Choose the one that sounds most like your week.</p></div>
