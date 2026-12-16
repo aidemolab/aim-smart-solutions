@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { withBase } from "@/lib/base-path";
-import { JOURNEY_THREAD } from "@/lib/journey";
+import { JOURNEY_THREAD, TRAINING, journeyHref, journeySteps } from "@/lib/journey";
 import { BOOKING_CTA, CONTACT_EMAIL, LOCATION, SOCIAL, pillars } from "@/lib/site";
 import { serviceBySlug } from "../services/data";
 
@@ -19,6 +19,7 @@ export default function SiteFooter() {
         </Link>
         <p>AI, automation and data solutions for UK solo traders and small businesses.</p>
         <p className="footer-thread">{JOURNEY_THREAD}</p>
+        <p className="footer-pains">Start from a pain: {pillars.map((pillar, i) => <span key={pillar.id}>{i > 0 && ", "}<Link href={`/services/${pillar.id}/`}>{pillar.name}</Link></span>)}</p>
         <p className="footer-contact"><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a><br />{LOCATION} · Supporting businesses across the UK</p>
         <ul className="footer-social" aria-label="Follow AIM Smart Solutions">
           {SOCIAL.map((s) => (
@@ -31,12 +32,17 @@ export default function SiteFooter() {
           ))}
         </ul>
       </div>
-      {pillars.map((pillar) => (
-        <nav key={pillar.id} aria-label={pillar.name}>
-          <h2><Link href={`/services/${pillar.id}/`}>{pillar.name}</Link></h2>
-          {pillar.services.map((slug) => <Link key={slug} href={`/services/${slug}/`}>{serviceBySlug(slug)?.name}</Link>)}
+      {journeySteps.map((step) => (
+        <nav key={step.slug} aria-label={`Step ${step.number}: ${step.name}`}>
+          <h2><Link href={journeyHref(step)}>{step.number}. {step.name}</Link></h2>
+          {step.services.map((slug) => <Link key={slug} href={`/services/${slug}/`}>{serviceBySlug(slug)?.name}</Link>)}
         </nav>
       ))}
+      <nav aria-label={TRAINING.title}>
+        <h2><Link href={TRAINING.href}>{TRAINING.title}</Link></h2>
+        {TRAINING.services.map((slug) => <Link key={slug} href={`/services/${slug}/`}>{serviceBySlug(slug)?.name}</Link>)}
+        <Link href="/services/">All services</Link>
+      </nav>
       <nav aria-label="Company">
         <h2>AIM</h2>
         <Link href="/about/">About AIM</Link>

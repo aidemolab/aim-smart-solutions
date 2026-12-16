@@ -4,10 +4,19 @@ import Link from "next/link";
 import { SITE_URL, type Pillar } from "@/lib/site";
 import { serviceBySlug } from "./data";
 import { CtaBand } from "../components/Blocks";
-import { JourneyLinks } from "../components/Journey";
+import { JourneyBar } from "../components/Journey";
+import { PAIN_PAGES, journeySteps } from "@/lib/journey";
 
 export default function PillarPage({ pillar }: { pillar: Pillar }) {
   const services = pillar.services.map(serviceBySlug).filter((service) => service !== undefined);
+  // Each pain page lights the steps it serves (lib/journey.ts PAIN_PAGES).
+  const pain = PAIN_PAGES[pillar.id];
+  const steps = journeySteps.filter((step) => pain.steps.includes(step.number));
+  const journey = {
+    text: pain.journey,
+    label: steps.length === journeySteps.length ? "Runs underneath all four steps of the journey"
+      : `Fixed in ${steps.map((step) => `step ${step.number}: ${step.name}`).join(" and ")}`,
+  };
   return (
     <main id="main" className="services-main">
       <section className="services-hero pillar-hero">
@@ -24,12 +33,12 @@ export default function PillarPage({ pillar }: { pillar: Pillar }) {
             { "@type": "ListItem", position: 2, name: pillar.name, item: `${SITE_URL}/services/${pillar.id}/` },
           ],
         }) }} />
+        <JourneyBar on={pain.steps} label={journey.label} />
         <div className="pillar-section-head">
           <div>
             <h1>{pillar.name}</h1>
             <p className="pillar-promise">{pillar.promise}</p>
-            <p>{pillar.intro}</p>
-            <JourneyLinks services={pillar.services} label="Where these services fit in the customer journey:" />
+            <p>{journey.text}</p>
           </div>
           <ul className="pillar-problems" aria-label="Sounds familiar?">
             {pillar.problems.map((problem) => <li key={problem}>{problem}</li>)}

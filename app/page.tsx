@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { BookingButton, PillarCards } from "./components/Blocks";
+import { BookingButton, CtaBand } from "./components/Blocks";
 import DemoBadge from "./components/DemoBadge";
 import DemoCall from "./components/demos/DemoCall";
-import { JourneyStrip } from "./components/Journey";
+import { JourneyMap } from "./components/Journey";
 import { CONTACT_EMAIL, FOUNDER, SITE_NAME, SITE_URL, SOCIAL } from "@/lib/site";
 
 // Who the business is, for search engines and AI search (only facts the site already states).
@@ -32,7 +32,7 @@ export default function Home() {
           The header booking button fades while .hero-actions .button.primary is on screen (SiteHeader). */}
       <section className="funnel-hero voice-hero" aria-labelledby="hero-title">
         <div className="voice-hero-copy">
-          <h1 id="hero-title">Win more customers</h1>
+          <h1 id="hero-title">Your four-step journey to win more customers</h1>
           <p className="voice-hero-sub">Smart AI solutions for solo traders and small businesses. Built for you. Taught to you.</p>
           <p className="hero-lede">Never miss a call or a lead again, get found by the customers searching for you, and hand the repetitive admin to AI. We understand your business, build the solution, and teach you to use it.</p>
         </div>
@@ -41,7 +41,7 @@ export default function Home() {
           <div className="risk-reversal"><span>✓ Free initial call</span><span>✓ No technical knowledge needed</span><span>✓ No obligation</span></div>
         </div>
         <div className="voice-hero-demo">
-          <p className="voice-hero-try">Try it now: our AI receptionist calls you in seconds.</p>
+          <p className="voice-hero-try"><strong>Try step 2 now:</strong> our AI receptionist calls you in seconds.</p>
           <div className="voice-panel">
             <div className="voice-panel-ring">
               <span className="voice-panel-dot" aria-hidden="true" />
@@ -53,12 +53,9 @@ export default function Home() {
         </div>
       </section>
 
-      <JourneyStrip />
+      <JourneyMap />
 
-      <section className="section pillars-section" id="services" aria-labelledby="pillars-title">
-        <div className="section-intro"><div><h2 id="pillars-title">Four everyday pains, and a team ready to use the fix.</h2></div><p>Every service starts with a business pain, not a technology: win more customers, save time, decide better and train your team to use it. Choose the one that sounds most like your week.</p></div>
-        <PillarCards />
-      </section>
+      <CtaBand title="Find where your journey is losing customers" body="Book a free customer growth call. We will walk the four steps with you and find the first one worth fixing." />
     </main>
   );
 }
