@@ -63,7 +63,9 @@ export type Business = {
 
 export type ScoreReason = { points: number; text: string; sourceUrl?: string };
 
-export type ScoredBusiness = Business & { score: number; reasons: ScoreReason[] };
+// `excluded` is set when the scorer finds the business breaks a rule (for example the model says
+// it is not a business, or not in the client's area). The pipeline drops it and records why.
+export type ScoredBusiness = Business & { score: number; reasons: ScoreReason[]; excluded?: string };
 
 export type Dropped = { what: string; reason: string };
 

@@ -1,7 +1,7 @@
 // The fixed pipeline, controlled from our side: Brief -> Search -> Read -> Score -> Suggest.
 // Review and Follow up are the owner's own steps on the Review and Pipeline screens.
 
-import type { Brief, RunResult } from "./types.ts";
+import type { Brief, RunResult, ScoredBusiness } from "./types.ts";
 import type { SearchProvider } from "./provider.ts";
 import type { Scorer } from "./scoring.ts";
 import type { ProspectFinderSettings } from "./settings.ts";
@@ -20,7 +20,10 @@ export async function runPipeline(
   deps: { provider: SearchProvider; scorer: Scorer; settings: ProspectFinderSettings; now?: Date },
 ): Promise<RunResult> {
   const { provider, scorer, settings } = deps;
-  if (settings.mode !== "sample" || provider.live || scorer.live) throw new Error("Only sample mode is allowed until the provider, scoring model and plans are decided.");
+  // Data: only the sample provider until the Firecrawl provider is built and Alaa says go.
+  if (settings.mode !== "sample" || provider.live) throw new Error("Only sample mode is allowed until the provider, scoring model and plans are decided.");
+  // Scoring: a live scorer only when the settings choose OpenRouter (Alaa's go: key + setting).
+  if (scorer.live && !(settings.scorer === "openrouter" && scorer.id === "openrouter")) throw new Error("Only sample mode is allowed until the provider, scoring model and plans are decided.");
   const problems = checkBrief(brief);
   if (problems.length) throw new BriefError(problems);
 
@@ -30,7 +33,13 @@ export async function runPipeline(
   const { businesses, dropped } = readAndFilter(pages, brief.region, brief.includeSoleTraders);
   assertSafe(businesses);
   // Score: a separate scorer, with a reason (and a source) for every point.
-  const scored = await Promise.all(businesses.map((business) => scorer.score(business, brief)));
+  // One at a time, so a failing or slow scorer is not hit with a burst of requests.
+  const all: ScoredBusiness[] = [];
+  for (const business of businesses) all.push(await scorer.score(business, brief));
+  // Anything the scorer finds breaks a rule (not a business, outside the area, not answered) is dropped.
+  for (const b of all) if (b.excluded) dropped.push({ what: b.name, reason: b.excluded });
+  const scored = all.filter((b) => !b.excluded);
+  assertSafe(scored);
   scored.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
   // Suggest: above the threshold, up to the number asked for.
   const limit = Math.min(brief.maxResults, settings.maxSuggestions);

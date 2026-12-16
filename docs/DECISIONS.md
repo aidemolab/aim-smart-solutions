@@ -489,3 +489,16 @@ than rewriting history; if a decision changes, add a new entry that replaces the
   Firecrawl or model call is made.
 - **Back end written, not applied:** migration `20261215120000_prospect_finder.sql` and edge
   functions `prospect-finder-run` and `prospect-finder-review`, for the London project.
+
+## Prospect Finder scoring: Gemini Decision 1 via OpenRouter (2026-12-16)
+- Decided by Alaa on 16 Dec 2026: Firecrawl gathers the data; Gemini Decision 1 scores and
+  filters it, called through OpenRouter's Decisions endpoint (`POST /api/v1/decisions`).
+- `OpenRouterDecisionsScorer` sits behind the existing `Scorer` interface; the sample scorer stays
+  the default. The model id is one setting in `settings.ts` (`google/gemini-decision-1`);
+  `google/gemini-decision-2` is switchable but not chosen.
+- The brief becomes typed questions per business (yes/no and score). A "no", a refusal or a
+  missing answer on "is a business" or "in the area" drops the business. Existing guardrails run
+  before scoring, so only sourced, non-personal, non-LinkedIn facts are sent.
+- The key is a Supabase secret (`OPENROUTER_API_KEY`) read only by `prospect-finder-run`; never in
+  the repo, browser code or logs. Nothing calls OpenRouter until Alaa sets the key and
+  `PROSPECT_FINDER_SCORER=openrouter`. Tests use mocked responses only.

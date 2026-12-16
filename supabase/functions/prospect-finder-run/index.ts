@@ -1,8 +1,11 @@
 // prospect-finder-run: runs one Prospect Finder search for a brief. WRITTEN, NOT DEPLOYED.
 //
 // Hidden and off by default: answers 404 unless the secret PROSPECT_FINDER is exactly "on".
-// Sample mode only: it uses the fictional sample provider and the sample rules scorer. It makes
-// no Firecrawl call and no model call, and it never sends a message or places a call.
+// Data: the fictional sample provider only (no Firecrawl call yet). Scoring: the sample rules
+// scorer by default. Gemini Decision 1 through OpenRouter's Decisions endpoint is used ONLY when
+// the secret PROSPECT_FINDER_SCORER is "openrouter" AND the secret OPENROUTER_API_KEY is set,
+// i.e. after Alaa adds the key and says go. The key is read here, server-side, and never logged
+// or returned. It never sends a message or places a call.
 //
 // Steps: switch -> honeypot -> Turnstile -> brief checks -> one run per visitor per day
 // (pf_run_claim, hashed IP) -> Search -> Read + guardrails -> Score -> Suggest -> store the run
@@ -11,6 +14,8 @@
 // Secrets (Supabase > Edge Functions > Secrets; Alaa's login): SUPABASE_URL,
 // SUPABASE_SERVICE_ROLE_KEY, TURNSTILE_SECRET_KEY (already set for the forms), PROSPECT_FINDER
 // ("on" to switch on), optional PROSPECT_FINDER_REGION, RATE_LIMIT_SALT, ALLOWED_ORIGINS.
+// Scoring with OpenRouter (Alaa's go): OPENROUTER_API_KEY, PROSPECT_FINDER_SCORER="openrouter",
+// optional PROSPECT_FINDER_MODEL (defaults to the model in settings.ts).
 // Needs migration 20261215120000_prospect_finder.sql.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -19,11 +24,17 @@ import { clean, clientIp, database, json, sha256Hex, verifyTurnstile } from "../
 import { readSettings } from "../_shared/prospect-finder/settings.ts";
 import { BriefError, runPipeline } from "../_shared/prospect-finder/pipeline.ts";
 import { SampleSearchProvider } from "../_shared/prospect-finder/provider.ts";
-import { SampleRulesScorer } from "../_shared/prospect-finder/scoring.ts";
+import { SampleRulesScorer, type Scorer } from "../_shared/prospect-finder/scoring.ts";
+import { OpenRouterDecisionsScorer, ScoringError } from "../_shared/prospect-finder/openrouter-scorer.ts";
 import type { Brief, RegionId } from "../_shared/prospect-finder/types.ts";
 
 Deno.serve(withCors(async (request: Request) => {
-  const settings = readSettings({ PROSPECT_FINDER: Deno.env.get("PROSPECT_FINDER"), PROSPECT_FINDER_REGION: Deno.env.get("PROSPECT_FINDER_REGION") });
+  const settings = readSettings({
+    PROSPECT_FINDER: Deno.env.get("PROSPECT_FINDER"),
+    PROSPECT_FINDER_REGION: Deno.env.get("PROSPECT_FINDER_REGION"),
+    PROSPECT_FINDER_SCORER: Deno.env.get("PROSPECT_FINDER_SCORER"),
+    PROSPECT_FINDER_MODEL: Deno.env.get("PROSPECT_FINDER_MODEL"),
+  });
   if (!settings.enabled) return json({ ok: false, message: "Not found." }, 404);
   if (request.method !== "POST") return json({ ok: false, message: "Method not allowed." }, 405);
   if (Number(request.headers.get("content-length") || 0) > 5000) return json({ ok: false, message: "Request too large." }, 413);
@@ -32,6 +43,14 @@ Deno.serve(withCors(async (request: Request) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const turnstileSecret = Deno.env.get("TURNSTILE_SECRET_KEY");
   if (!supabaseUrl || !serviceKey || !turnstileSecret) return json({ ok: false, code: "unavailable", message: "Prospect Finder is not available right now." }, 503);
+
+  // Choose the scorer before anything else counts against the visitor's daily run.
+  let scorer: Scorer = new SampleRulesScorer();
+  if (settings.scorer === "openrouter") {
+    const openRouterKey = Deno.env.get("OPENROUTER_API_KEY") ?? "";
+    if (!openRouterKey) return json({ ok: false, code: "unavailable", message: "Prospect Finder is not available right now." }, 503);
+    scorer = new OpenRouterDecisionsScorer({ apiKey: openRouterKey, model: settings.scoringModel, send: fetch });
+  }
 
   let body: Record<string, unknown>;
   try { body = await request.json(); }
@@ -62,7 +81,7 @@ Deno.serve(withCors(async (request: Request) => {
   if (claim !== "ok") return json({ ok: false, code: "unavailable", message: "Prospect Finder is not available right now." }, 503);
 
   try {
-    const result = await runPipeline(brief, { provider: new SampleSearchProvider(), scorer: new SampleRulesScorer(), settings });
+    const result = await runPipeline(brief, { provider: new SampleSearchProvider(), scorer, settings });
     const [run] = await db.insert("pf_runs", [{
       mode: result.mode, region: brief.region, sector: brief.sector, ideal_customer: brief.idealCustomer,
       max_results: brief.maxResults, include_sole_traders: brief.includeSoleTraders,
@@ -83,6 +102,11 @@ Deno.serve(withCors(async (request: Request) => {
     return json({ ok: true, runId: run?.id ?? null, result });
   } catch (error) {
     if (error instanceof BriefError) return json({ ok: false, code: "brief", message: error.problems.join(" ") }, 400);
+    // Logs the HTTP status only: never the key, the request or the provider's reply.
+    if (error instanceof ScoringError) {
+      console.error("Prospect Finder scoring failed with status", error.status);
+      return json({ ok: false, code: "scoring", message: "The run could not be scored. Please try again tomorrow." }, 502);
+    }
     console.error("Prospect Finder run failed:", error instanceof Error ? error.message : "Unknown error");
     return json({ ok: false, code: "failed", message: "The run did not finish. Please try again tomorrow." }, 500);
   }

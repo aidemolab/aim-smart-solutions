@@ -24,9 +24,19 @@ the edge functions and the tests:
 - `guardrails.ts`: **Read** plus every rule below.
 - `scoring.ts`: **Score** interface, kept separate from the provider (a cheaper model later). Only
   `SampleRulesScorer` exists: every point has a reason and a source link.
-- `pipeline.ts`: runs Search → Read → Score → Suggest, and refuses anything but sample mode.
+- `openrouter-scorer.ts` + `questions.ts`: **Score** with OpenRouter's Decisions endpoint
+  (`POST https://openrouter.ai/api/v1/decisions`), Gemini Decision 1 by default (decided by Alaa,
+  16 Dec 2026). The brief becomes four typed questions per business: `is_business` (yes/no),
+  `in_area` (yes/no), `fits_brief` (score, 5 ordered levels) and `has_published_contact` (yes/no).
+  A "no" on `is_business` or `in_area`, a refusal or a missing answer drops the business. Points:
+  fit 70, area 15, published contact 15, each with a source link. Only facts that passed the
+  guardrails are sent; nothing personal and nothing from LinkedIn.
+- `pipeline.ts`: runs Search → Read → Score → Suggest. Data stays sample-only; a live scorer runs
+  only when the settings choose OpenRouter.
 - `settings.ts`: the switch, the region (a setting: `PROSPECT_FINDER_REGION`, unset means the brief
-  asks), limits, and `NEVER` (no sending, no AI calling, no LinkedIn).
+  asks), the scorer (`PROSPECT_FINDER_SCORER`, `sample` by default), the model
+  (`PROSPECT_FINDER_MODEL`, the only place a model id is written; `google/gemini-decision-2` is
+  switchable but not chosen), limits, and `NEVER` (no sending, no AI calling, no LinkedIn).
 - `sample-data.ts`: fictional businesses only (`.example` websites, Ofcom drama phone numbers).
 
 ## Guardrails in code
@@ -44,10 +54,19 @@ fact (checked again by `assertSafe` before anything is shown, and by the databas
   `PROSPECT_FINDER` is `on`; sample mode only; the only network calls are Cloudflare Turnstile and
   this Supabase project.
 
+## Turning on OpenRouter scoring (Alaa's login and go)
+Nothing calls OpenRouter or spends money until all of these are true:
+1. The `prospect-finder-run` function is deployed and its secret `PROSPECT_FINDER` is `on`.
+2. The secret `OPENROUTER_API_KEY` is set in Supabase > Edge Functions > Secrets. It is read only
+   there, server-side; it is never in the repo, in browser code or in logs.
+3. The secret `PROSPECT_FINDER_SCORER` is `openrouter` (optional `PROSPECT_FINDER_MODEL`).
+Each run sends one request per business that passed the guardrails (at most a handful on the
+sample data). The browser preview always uses the sample scorer.
+
 ## Waiting for Alaa (his login or decision)
 - Go to merge the pull request (the switch stays off, so nothing appears on the live site).
-- Decide the demo region (Greater Manchester or UK-wide), the scoring model, the Supabase plan and
-  the Firecrawl plan. Until then only sample data runs.
+- Decide the demo region (Greater Manchester or UK-wide), the Supabase plan and the Firecrawl plan.
+  Scoring is decided (Gemini Decision 1 via OpenRouter); it waits for his key and his go.
 - Apply the migration and deploy the two functions in the London project, then set the secrets
   `PROSPECT_FINDER`, optional `PROSPECT_FINDER_REGION`, and `PROSPECT_FINDER_CLIENT_KEY`
   (Supabase dashboard, his login).
