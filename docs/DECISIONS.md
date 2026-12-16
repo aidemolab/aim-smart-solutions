@@ -524,3 +524,10 @@ than rewriting history; if a decision changes, add a new entry that replaces the
   explains where they sit in the journey.
 - **Step pages** open with the pain quote, show only their own demos (Sales Lead Scoring on step 3
   only); Supplier Risk and Property Investment stay on Data & Dashboards and Decide Better.
+
+## Fonts kept in the site (2026-12-16)
+- IBM Plex is now loaded with `next/font/local` from `app/fonts/` (Latin subset, Sans 400–700,
+  Serif 400–600, from Fontsource 5.3.1, OFL 1.1 licence in `app/fonts/OFL.txt`), not
+  `next/font/google`. Reason: on 16 Dec 2026 the GitHub Pages build failed twice fetching the
+  fonts from Google ("next/font/google queries have exactly one entry"), so the build no longer
+  depends on Google. Same typeface, weights and CSS variables; visitors still never contact Google.
