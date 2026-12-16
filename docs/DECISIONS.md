@@ -474,3 +474,18 @@ than rewriting history; if a decision changes, add a new entry that replaces the
   and no existing wording was rewritten (Google's December 2026 core update).
 - Journey pages are in the sitemap; tests cover the strip, the three blocks, the badges and the
   thread.
+## Stage 3: Prospect Finder, hidden (2026-12-15)
+- Confirmed by Alaa on 15 Dec 2026: built as pages inside this website, not Lovable, with a fixed
+  pipeline controlled from our side. Firecrawl only gathers data, from the back end only; a
+  separate, cheaper model scores and filters. Details: `docs/prospect-finder.md`.
+- **Hidden:** not in the navigation or sitemap, not linked anywhere, `noindex, nofollow`, and
+  behind `NEXT_PUBLIC_PROSPECT_FINDER` (off unless `on`). Off means the route is not built at all.
+  Noindex is allowed only on `/live-demos/`, the 404 and `/prospect-finder/`.
+- **Guardrails in code:** businesses only, published contacts only, sole traders flagged,
+  personal details dropped, no LinkedIn, no AI cold-calling, never sends messages, one run per
+  visitor per day, a source link on every fact.
+- **Not decided, so settings or interfaces:** demo region (`PROSPECT_FINDER_REGION`), scoring
+  model, Supabase plan, Firecrawl plan, client sign-in. Only sample providers exist; no live
+  Firecrawl or model call is made.
+- **Back end written, not applied:** migration `20261215120000_prospect_finder.sql` and edge
+  functions `prospect-finder-run` and `prospect-finder-review`, for the London project.

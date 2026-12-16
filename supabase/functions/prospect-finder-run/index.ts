@@ -1,0 +1,89 @@
+// prospect-finder-run: runs one Prospect Finder search for a brief. WRITTEN, NOT DEPLOYED.
+//
+// Hidden and off by default: answers 404 unless the secret PROSPECT_FINDER is exactly "on".
+// Sample mode only: it uses the fictional sample provider and the sample rules scorer. It makes
+// no Firecrawl call and no model call, and it never sends a message or places a call.
+//
+// Steps: switch -> honeypot -> Turnstile -> brief checks -> one run per visitor per day
+// (pf_run_claim, hashed IP) -> Search -> Read + guardrails -> Score -> Suggest -> store the run
+// (pf_runs, pf_businesses, pf_facts) -> return the suggestions with a source link on every fact.
+//
+// Secrets (Supabase > Edge Functions > Secrets; Alaa's login): SUPABASE_URL,
+// SUPABASE_SERVICE_ROLE_KEY, TURNSTILE_SECRET_KEY (already set for the forms), PROSPECT_FINDER
+// ("on" to switch on), optional PROSPECT_FINDER_REGION, RATE_LIMIT_SALT, ALLOWED_ORIGINS.
+// Needs migration 20261215120000_prospect_finder.sql.
+
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { withCors } from "../_shared/cors.ts";
+import { clean, clientIp, database, json, sha256Hex, verifyTurnstile } from "../_shared/pf-http.ts";
+import { readSettings } from "../_shared/prospect-finder/settings.ts";
+import { BriefError, runPipeline } from "../_shared/prospect-finder/pipeline.ts";
+import { SampleSearchProvider } from "../_shared/prospect-finder/provider.ts";
+import { SampleRulesScorer } from "../_shared/prospect-finder/scoring.ts";
+import type { Brief, RegionId } from "../_shared/prospect-finder/types.ts";
+
+Deno.serve(withCors(async (request: Request) => {
+  const settings = readSettings({ PROSPECT_FINDER: Deno.env.get("PROSPECT_FINDER"), PROSPECT_FINDER_REGION: Deno.env.get("PROSPECT_FINDER_REGION") });
+  if (!settings.enabled) return json({ ok: false, message: "Not found." }, 404);
+  if (request.method !== "POST") return json({ ok: false, message: "Method not allowed." }, 405);
+  if (Number(request.headers.get("content-length") || 0) > 5000) return json({ ok: false, message: "Request too large." }, 413);
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const turnstileSecret = Deno.env.get("TURNSTILE_SECRET_KEY");
+  if (!supabaseUrl || !serviceKey || !turnstileSecret) return json({ ok: false, code: "unavailable", message: "Prospect Finder is not available right now." }, 503);
+
+  let body: Record<string, unknown>;
+  try { body = await request.json(); }
+  catch { return json({ ok: false, code: "invalid", message: "Invalid request." }, 400); }
+
+  if (clean(body.website, 500)) return json({ ok: true, suggestions: [] }); // honeypot
+
+  const ip = clientIp(request);
+  if (!(await verifyTurnstile(turnstileSecret, clean(body.turnstileToken, 4096), ip))) {
+    return json({ ok: false, code: "captcha", message: "Please complete the security check and try again." }, 403);
+  }
+
+  // The region is a setting until Alaa decides; if it is set, the brief cannot change it.
+  const asked = clean(body.region, 40);
+  const region = (settings.region ?? asked) as RegionId;
+  const brief: Brief = {
+    sector: clean(body.sector, 80),
+    idealCustomer: clean(body.idealCustomer, 300),
+    region,
+    maxResults: Number(body.maxResults) || 5,
+    includeSoleTraders: body.includeSoleTraders !== false,
+  };
+
+  const db = database(supabaseUrl, serviceKey);
+  const visitor = await sha256Hex((Deno.env.get("RATE_LIMIT_SALT") ?? "") + "pf:" + ip);
+  const claim = await db.rpc("pf_run_claim", { p_visitor_hash: visitor });
+  if (claim === "visitor") return json({ ok: false, code: "limit", message: "You can run Prospect Finder once a day. Please try again tomorrow." }, 429);
+  if (claim !== "ok") return json({ ok: false, code: "unavailable", message: "Prospect Finder is not available right now." }, 503);
+
+  try {
+    const result = await runPipeline(brief, { provider: new SampleSearchProvider(), scorer: new SampleRulesScorer(), settings });
+    const [run] = await db.insert("pf_runs", [{
+      mode: result.mode, region: brief.region, sector: brief.sector, ideal_customer: brief.idealCustomer,
+      max_results: brief.maxResults, include_sole_traders: brief.includeSoleTraders,
+      stage_counts: Object.fromEntries(result.stages.map((s) => [s.stage, s.count])),
+      dropped: result.dropped,
+    }]) ?? [];
+    if (run?.id) {
+      for (const business of result.suggestions) {
+        const [row] = await db.insert("pf_businesses", [{
+          run_id: run.id, business_key: business.key, name: business.name, town: business.town,
+          entity_type: business.entityType, sole_trader: business.soleTrader, score: business.score, reasons: business.reasons,
+        }]) ?? [];
+        if (row?.id) {
+          await db.insert("pf_facts", business.facts.map((f) => ({ business_id: row.id, kind: f.kind, label: f.label, value: f.value, source_url: f.sourceUrl, source_name: f.sourceName })));
+        }
+      }
+    }
+    return json({ ok: true, runId: run?.id ?? null, result });
+  } catch (error) {
+    if (error instanceof BriefError) return json({ ok: false, code: "brief", message: error.problems.join(" ") }, 400);
+    console.error("Prospect Finder run failed:", error instanceof Error ? error.message : "Unknown error");
+    return json({ ok: false, code: "failed", message: "The run did not finish. Please try again tomorrow." }, 500);
+  }
+}));
