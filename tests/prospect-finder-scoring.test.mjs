@@ -135,7 +135,7 @@ test("nothing calls OpenRouter unless the settings choose it", async () => {
 test("the OpenRouter key is server-side only: read from a secret in the edge function, never in the repo or browser code", () => {
   const tracked = execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" }).split("\n").filter((f) => f && !/\.(png|jpe?g|webp|mp4|ico|woff2?|pdf)$/i.test(f) && existsSync(join(root, f)));
   const users = [];
-  for (const f of tracked) {
+  for (const f of tracked.filter((f) => f !== "tests/prospect-finder-scoring.test.mjs")) { // this file names the patterns
     const text = readFileSync(join(root, f), "utf8");
     assert.doesNotMatch(text, /sk-or-v1-[A-Za-z0-9]{10,}/, `${f} contains an OpenRouter key`);
     assert.doesNotMatch(text, /NEXT_PUBLIC_OPENROUTER/, `${f} would put an OpenRouter value in browser code`);
