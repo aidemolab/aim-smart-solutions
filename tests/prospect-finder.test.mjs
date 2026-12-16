@@ -106,7 +106,9 @@ const pfCode = () => [
 
 test("no live Firecrawl or model calls, no sending, no AI calling, no secrets in the code", () => {
   for (const [file, code] of pfCode()) {
-    assert.doesNotMatch(code, /api\.firecrawl\.dev|FIRECRAWL_API_KEY|openai\.com|anthropic\.com|openrouter\.ai|generativelanguage/i, `${file} calls a live provider or model`);
+    assert.doesNotMatch(code, /api\.firecrawl\.dev|FIRECRAWL_API_KEY|openai\.com|anthropic\.com|generativelanguage/i, `${file} calls a live provider or model`);
+    // OpenRouter (Alaa's choice, 16 Dec) is allowed only in its own scorer file.
+    if (!/openrouter-scorer\.ts$/.test(file)) assert.doesNotMatch(code, /openrouter\.ai/i, `${file} calls OpenRouter outside the scorer`);
     assert.doesNotMatch(code, /\bvapi\b|twilio|\bresend\b|smtp|sendgrid|mailgun|nodemailer|sendMail|\bsms\b/i, `${file} could send a message or make a call`);
     assert.doesNotMatch(code, /sk_live|sk-[A-Za-z0-9]{20}|service_role_key\s*=|eyJhbGciOi/, `${file} contains a secret`);
     if (/[\\/]_shared[\\/]prospect-finder[\\/]/.test(file)) assert.doesNotMatch(code, /fetch\(/, `${file}: the shared core must make no network calls`);
