@@ -502,3 +502,25 @@ than rewriting history; if a decision changes, add a new entry that replaces the
 - The key is a Supabase secret (`OPENROUTER_API_KEY`) read only by `prospect-finder-run`; never in
   the repo, browser code or logs. Nothing calls OpenRouter until Alaa sets the key and
   `PROSPECT_FINDER_SCORER=openrouter`. Tests use mocked responses only.
+
+## The journey is the spine of the site (2026-12-16)
+- Decided by Alaa on 16 Dec 2026. Each everyday pain opens the step that fixes it; the services
+  are the fix under each step; training runs underneath all four. One source of truth:
+  `lib/journey.ts` (step -> pain -> services, `TRAINING`, `PAIN_PAGES`).
+  1 Get found: AI Sales & Marketing, Video Production. 2 Never miss an enquiry: AI Voice Agents,
+  Business Process Automation. 3 Follow up and win: Business Process Automation, AI Smart Apps,
+  Data & Dashboards. 4 Keep and grow (concept, in development): Data & Dashboards, AI Consultancy.
+- **Homepage:** headline "Your four-step journey to win more customers"; the receptionist demo is
+  "Try step 2 now". A journey map (drawn road, four stops, start "Where you are now: losing
+  customers", finish "More customers, coming back", training band) replaces both the four-step
+  strip and the four-pains section. Closing call to action "Find where your journey is losing
+  customers". The road is decorative SVG over a real ordered list; it draws in once on scroll
+  and is static with reduced motion or without JavaScript.
+- **Menu:** "Services ▾" is now "Your journey ▾": the four steps with their services, training,
+  All services and the four pain pages. Footer matches.
+- **Journey bar** on step pages (current step), service pages ("Part of step N", next step) and
+  pain pages (Win More Customers 1–2, Save Time 2–3, Decide Better 3–4, Train Your Team all).
+- **Pain pages** keep their URLs, titles, descriptions and canonicals; only their body text now
+  explains where they sit in the journey.
+- **Step pages** open with the pain quote, show only their own demos (Sales Lead Scoring on step 3
+  only); Supplier Risk and Property Investment stay on Data & Dashboards and Decide Better.

@@ -12,7 +12,8 @@ import SkillsTaster from "../../components/demos/SkillsTaster";
 import ContentGenerator from "../../components/demos/ContentGenerator";
 import DemoCall from "../../components/demos/DemoCall";
 import PillarPage from "../PillarPage";
-import { JourneyLinks } from "../../components/Journey";
+import { JourneyBar } from "../../components/Journey";
+import { isTrainingService, journeySteps, stepNumbersForService } from "@/lib/journey";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -105,6 +106,17 @@ function TryDemoButton({ service }: { service: Service }) {
   return <a className="button secondary try-live-demo" href="#demo">{hasTryable(service) ? "Try the live demo" : watchLabel(service)} <span aria-hidden="true">↓</span></a>;
 }
 
+// "Part of step 2: Never miss an enquiry", with the step(s) lit and a link on to the next step.
+function ServiceJourneyBar({ slug }: { slug: string }) {
+  const numbers = stepNumbersForService(slug);
+  if (numbers.length === 0) return null;
+  if (isTrainingService(slug)) return <JourneyBar on={numbers} label="Runs underneath all four steps: we teach you to run it." />;
+  const steps = journeySteps.filter((step) => numbers.includes(step.number));
+  const label = `Part of ${steps.map((step) => `step ${step.number}: ${step.name}`).join(" and ")}`;
+  const next = journeySteps.find((step) => step.number === Math.max(...numbers) + 1);
+  return <JourneyBar on={numbers} label={label} next={next} />;
+}
+
 export default async function ServicePage({ params }: Params) {
   const slug = (await params).slug;
   const pillarPage = pillarBySlug(slug);
@@ -141,6 +153,7 @@ export default async function ServicePage({ params }: Params) {
             { "@type": "ListItem", position: 3, name: service.name, item: `https://aimsmartsolutions.tech/services/${service.slug}/` },
           ],
         }) }} />
+        <ServiceJourneyBar slug={service.slug} />
         <h1>{service.title}</h1>
         <p className="service-tagline">{service.tagline}</p>
         <p>{service.description}</p>
@@ -148,7 +161,6 @@ export default async function ServicePage({ params }: Params) {
           <BookingButton />
           <TryDemoButton service={service} />
         </div>
-        <JourneyLinks services={[service.slug]} label="Part of the customer journey:" />
       </section>
 
       {story && <CostOfWaiting />}

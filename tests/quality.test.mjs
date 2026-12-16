@@ -76,13 +76,15 @@ test("internal links and images all point at files that exist", () => {
   assert.deepEqual(missing, [], `broken internal links or images:\n${missing.join("\n")}`);
 });
 
-test("every service is linked from its pillar page and the Services menu", () => {
+test("every service is linked from its pillar page and the Your journey menu", () => {
   const pillarIds = ["win-more-customers", "save-time", "decide-better", "train-your-team"];
-  const serviceRoutes = routes.filter((route) => route.startsWith("services/") && !pillarIds.includes(route.slice(9)));
-  const menu = page("").match(/<div class="services-menu">([^]*?)<\/div><\/div>/)?.[1] ?? "";
+  const serviceRoutes = routes.filter((route) => route.startsWith("services/") && !pillarIds.includes(route.slice(9)) && route !== "services");
+  const home = page("");
+  const menu = home.slice(home.indexOf('class="services-menu journey-menu"'), home.indexOf('class="journey-menu-foot"'));
+  assert.ok(menu.length > 0, "no Your journey menu");
   for (const route of serviceRoutes) {
     const href = `href="${base}/${route}/"`;
-    assert.ok(menu.includes(href), `${route} is missing from the Services menu`);
+    assert.ok(menu.includes(href), `${route} is missing from the Your journey menu`);
     const crumb = page(route).match(/class="breadcrumbs"[^]*?<\/nav>/)?.[0] ?? "";
     const pillar = pillarIds.find((id) => crumb.includes(`href="${base}/services/${id}/"`));
     assert.ok(pillar, `${route} breadcrumb does not link to a pillar page`);
@@ -388,9 +390,9 @@ test("contact forms check fields themselves and show a message under each field"
 test("home hero: main promise, sub-line, and the live call demo with its Live badge", () => {
   const html = page("");
   const hero = html.slice(html.indexOf('class="funnel-hero voice-hero"'), html.indexOf("</section>", html.indexOf('class="funnel-hero voice-hero"')));
-  assert.match(hero, /<h1[^>]*>Win more customers<\/h1>/, "hero headline");
+  assert.match(hero, /<h1[^>]*>Your four-step journey to win more customers<\/h1>/, "hero headline");
   assert.match(hero, /Smart AI solutions for solo traders and small businesses\. Built for you\. Taught to you\./, "hero sub-line");
-  assert.match(hero, /Try it now: our AI receptionist calls you in seconds\./, "line above the call panel");
+  assert.match(hero, /<strong>Try step 2 now:<\/strong> our AI receptionist calls you in seconds\./, "line above the call panel");
   assert.match(hero, /class="demo-badge is-live">Live</, "the call demo needs its Live badge");
   assert.match(hero, /name="mobile"/, "no mobile field in the hero demo");
   assert.match(hero, /I agree to receive one demo call from Aim Smart Solutions(&#x27;|') AI receptionist/, "consent wording missing");
@@ -398,47 +400,125 @@ test("home hero: main promise, sub-line, and the live call demo with its Live ba
 });
 
 // Stage 2 (confirmed by Alaa, 15 Dec 2026): the four-step customer journey.
-const steps = [["get-found", "Get found"], ["never-miss-an-enquiry", "Never miss an enquiry"], ["follow-up-and-win", "Follow up and win"], ["keep-and-grow", "Keep and grow"]];
 
-test("homepage shows the four journey steps under the hero, linking to each step page", () => {
+// The journey is the spine of the site (Alaa, 16 Dec 2026): step -> pain -> services, training under all four.
+const JOURNEY = [
+  { n: 1, slug: "get-found", name: "Get found", pain: "Customers can&#x27;t find me.", services: ["sales-marketing", "video-production"] },
+  { n: 2, slug: "never-miss-an-enquiry", name: "Never miss an enquiry", pain: "Calls go unanswered while I&#x27;m on a job.", services: ["ai-voice-agents", "business-automation"] },
+  { n: 3, slug: "follow-up-and-win", name: "Follow up and win", pain: "Quotes and follow-ups slip, and I don&#x27;t know who to call first.", services: ["business-automation", "smart-apps", "data-analytics"] },
+  { n: 4, slug: "keep-and-grow", name: "Keep and grow", pain: "I don&#x27;t know which customers will come back.", services: ["data-analytics", "ai-consultancy"] },
+];
+const TRAINING_SERVICES = ["training", "course-design"];
+const between = (html, start, end) => html.slice(html.indexOf(start), html.indexOf(end, html.indexOf(start)));
+const litSteps = (html) => {
+  const bar = between(html, 'class="jbar"', "</nav>");
+  return [...bar.matchAll(/<li class="([^"]*)"[^]*?class="jbar-dot"[^>]*>(\d)</g)].filter((m) => /is-on/.test(m[1])).map((m) => Number(m[2]));
+};
+
+test("homepage journey map: start, four stops (pain, fix, services, link), finish, training band", () => {
   const html = page("");
-  const strip = html.slice(html.indexOf('class="growth-steps"'), html.indexOf("</ol>", html.indexOf('class="growth-steps"')));
-  assert.ok(html.indexOf('class="growth-steps"') > html.indexOf('class="funnel-hero voice-hero"'), "the journey strip should sit under the hero");
-  assert.ok(html.indexOf('class="growth-steps"') < html.indexOf('id="pillars-title"'), "the journey strip should come before the pillars");
-  steps.forEach(([slug, name], i) => {
-    assert.ok(strip.includes(`href="${base}/journey/${slug}/"`), `strip does not link to ${slug}`);
-    assert.match(strip, new RegExp(`Step (<!-- -->)?${i + 1}(<!-- -->)?: </span>${name}`), `strip is missing step ${i + 1}: ${name}`);
+  const map = between(html, 'class="jmap-section"', "</section>");
+  assert.ok(html.indexOf('class="jmap-section"') > html.indexOf('class="funnel-hero voice-hero"'), "the map should sit under the hero");
+  assert.doesNotMatch(html, /Four everyday pains|class="pillar-grid"|class="growth-steps"/, "the old strip or pains section is still on the homepage");
+  assert.match(map, /<svg class="jmap-road"[^>]*aria-hidden="true"/, "the drawn road must be decorative");
+  assert.match(map, /class="jmap-start"[^]*?Where you are now: <strong>losing customers<\/strong>/);
+  assert.ok(map.indexOf('class="jmap-start"') < map.indexOf('class="jmap-stops"') && map.indexOf('class="jmap-finish"') > map.indexOf("</ol>"), "start before step 1, finish after step 4");
+  assert.match(map, /class="jmap-finish"[^]*?More customers, coming back/);
+  const list = between(map, '<ol class="jmap-stops"', "</ol>");
+  const items = list.split("<li class=\"jstop ").slice(1);
+  assert.equal(items.length, 4, "the map needs four stops in an ordered list");
+  items.forEach((item, i) => {
+    const step = JOURNEY[i];
+    assert.ok(item.indexOf(step.pain) > -1 && item.indexOf(step.pain) < item.indexOf("<h3"), `stop ${step.n}: the pain should come before the step name`);
+    assert.match(item, new RegExp(`<h3 class="jstop-name"><span class="sr-only">Step (<!-- -->)?${step.n}(<!-- -->)?: </span>${step.name}</h3>`), `stop ${step.n}: heading`);
+    const chips = [...between(item, 'class="jstop-chips"', "</ul>").matchAll(/href="(?:\/aim-smart-solutions)?\/services\/([^/]+)\/"/g)].map((m) => m[1]);
+    assert.deepEqual(chips, step.services, `stop ${step.n}: services`);
+    assert.match(item, new RegExp(`class="jstop-more" href="${base}/journey/${step.slug}/">See step (<!-- -->)?${step.n}<`), `stop ${step.n}: See step link`);
   });
-  assert.match(strip, /class="growth-step-stage">Concept, in development</, "step 4 should be shown as a concept, in development");
+  assert.match(items[3], /^is-concept|is-concept/, "stop 4 should be marked as a concept");
+  assert.match(items[3], /class="jstop-stage">Concept, in development</);
+  assert.match(map, /class="jseg jseg-4 is-concept"/, "the road into step 4 should be dashed");
+  const training = between(map, 'class="jmap-training"', "</aside>");
+  assert.match(training, /We teach you to run it: built for you, taught to you/);
+  for (const slug of TRAINING_SERVICES) assert.ok(training.includes(`href="${base}/services/${slug}/"`), `training band does not link to ${slug}`);
+  assert.match(html, /<h2>Find where your journey is losing customers<\/h2>/, "closing call to action");
 });
 
-test("each step page has What AI does, What you do and See it working with honest badges", () => {
-  for (const [slug, name] of steps) {
-    const html = page(`journey/${slug}`);
-    assert.match(html, new RegExp(`<h1>${name}</h1>`), `${slug}: heading`);
-    assert.match(html, /<h2>What AI does<\/h2>/, `${slug}: no What AI does block`);
-    assert.match(html, /<h2>What you do<\/h2>/, `${slug}: no What you do block`);
-    const see = html.slice(html.indexOf('id="see-it-working"'), html.indexOf("</section>", html.indexOf('id="see-it-working"')));
-    assert.match(see, /See it working/, `${slug}: no See it working block`);
-    const cards = see.split('class="growth-see-card"').slice(1);
-    assert.ok(cards.length > 0, `${slug}: nothing in See it working`);
-    for (const card of cards) assert.match(card, /class="demo-badge is-(live|illustrative|dev)">(Working demo|Concept with sample data|In development)</, `${slug}: a See it working item has no badge`);
-    assert.match(html, /AI finds the opportunities\. You build the relationships\./, `${slug}: no journey thread`);
-    assert.match(html, /We teach you to run it\.[^]*?href="(\/aim-smart-solutions)?\/services\/train-your-team\/"/, `${slug}: no training panel linking to Train Your Team`);
-    assert.match(html, /See what works\./, `${slug}: no See what works strip`);
-    for (const app of ["aim-sales-lead-scoring-demo", "aim-supplier-risk-demo", "aim-property-investment-demo"]) assert.ok(html.includes(`https://aidemolab.github.io/${app}/`), `${slug}: See what works does not link to ${app}`);
+test("menu: Your journey lists the four steps with their services, training, All services and the pains; footer matches", () => {
+  const html = page("");
+  assert.match(html, /<a [^>]*aria-haspopup="true"[^>]*>Your journey <span aria-hidden="true">▾<\/span>/);
+  assert.doesNotMatch(html, />Services <span aria-hidden="true">▾/, "the menu still says Services");
+  const menu = between(html, 'class="services-menu journey-menu"', 'class="mobile-menu"');
+  const groups = menu.split('class="services-menu-group').slice(1, 5);
+  JOURNEY.forEach((step, i) => {
+    assert.ok(groups[i].includes(`href="${base}/journey/${step.slug}/"`), `menu step ${step.n}`);
+    for (const slug of step.services) assert.ok(groups[i].includes(`href="${base}/services/${slug}/"`), `menu step ${step.n} is missing ${slug}`);
+  });
+  assert.match(menu, /href="(\/aim-smart-solutions)?\/services\/">All services</);
+  const footer = between(html, "<footer", "</footer>");
+  for (const step of JOURNEY) assert.ok(footer.includes(`href="${base}/journey/${step.slug}/"`), `footer is missing step ${step.n}`);
+  for (const slug of [...new Set(JOURNEY.flatMap((s) => s.services)), ...TRAINING_SERVICES]) assert.ok(footer.includes(`href="${base}/services/${slug}/"`), `footer is missing ${slug}`);
+});
+
+test("step pages: journey bar on top, pain above the headline, only their own demos, previous and next step", () => {
+  for (const step of JOURNEY) {
+    const html = page(`journey/${step.slug}`);
+    const main = between(html, "<main", "</main>");
+    assert.deepEqual(litSteps(main), [step.n], `${step.slug}: journey bar should light only step ${step.n}`);
+    assert.match(between(main, 'class="jbar"', "</nav>"), new RegExp(`aria-current="page"[^>]*><span class="jbar-dot"[^>]*>${step.n}<`), `${step.slug}: current step not marked`);
+    assert.ok(main.indexOf('class="jbar"') < main.indexOf("<h1"), `${step.slug}: journey bar should be at the top`);
+    const pain = main.indexOf('class="growth-pain"');
+    assert.ok(pain > -1 && pain < main.indexOf("<h1") && main.slice(pain, main.indexOf("<h1")).includes(step.pain), `${step.slug}: the pain quote should open the page, above the headline`);
+    assert.match(main, new RegExp(`<h1>${step.name}</h1>`));
+    assert.match(main, /<h2>What AI does<\/h2>/);
+    assert.match(main, /<h2>What you do<\/h2>/);
+    const see = between(main, 'id="see-it-working"', "</section>");
+    for (const card of see.split('class="growth-see-card"').slice(1)) assert.match(card, /class="demo-badge is-(live|illustrative|dev)">(Working demo|Concept with sample data|In development)</, `${step.slug}: an item has no badge`);
+    assert.match(main, /We teach you to run it\.[^]*?href="(\/aim-smart-solutions)?\/services\/train-your-team\/"/, `${step.slug}: no training panel`);
+    assert.doesNotMatch(main, /aim-supplier-risk-demo|aim-property-investment-demo|See what works/, `${step.slug}: Supplier Risk and Property Investment belong on Data & Dashboards only`);
+    assert.equal(main.includes("aim-sales-lead-scoring-demo"), step.n === 3, `${step.slug}: Sales Lead Scoring belongs on step 3 only`);
+    const pager = between(main, 'class="service-pager growth-pager"', "</nav>");
+    if (step.n > 1) assert.match(pager, /← Previous step/, `${step.slug}: no Previous step`);
+    if (step.n < 4) assert.match(pager, /Next step →/, `${step.slug}: no Next step`);
   }
-  // Step 4 is a concept: nothing claims to work yet.
   const four = page("journey/keep-and-grow");
-  const see4 = four.slice(four.indexOf('id="see-it-working"'), four.indexOf("</section>", four.indexOf('id="see-it-working"')));
-  assert.doesNotMatch(see4.replace(/<p class="growth-badges">[^]*?<\/p>/, ""), /Working demo|class="demo-try"/, "step 4 should have nothing marked as working");
-  assert.match(four, /Concept, in development/, "step 4 should say it is a concept, in development");
+  assert.match(four, /Concept, in development/);
+  assert.doesNotMatch(between(four, 'id="see-it-working"', "</section>").replace(/<p class="growth-badges">[^]*?<\/p>/, ""), /Working demo|class="demo-try"/, "step 4 should have nothing marked as working");
 });
 
-test("the journey thread is on every page, and service and pillar pages link into the journey", () => {
+test("service pages show their step on the journey bar; pain pages light the steps they serve", () => {
   for (const route of routes) assert.match(page(route), /AI finds the opportunities\. You build the relationships\./, `${label(route)} has no journey thread`);
-  for (const route of ["services/ai-voice-agents", "services/sales-marketing", "services/business-automation", "services/data-analytics", "services/win-more-customers", "services/save-time", "services/decide-better"]) {
-    assert.match(page(route), /class="growth-links"[^]*?href="(\/aim-smart-solutions)?\/journey\//, `${route} does not link into the journey`);
+  const services = [...new Set(JOURNEY.flatMap((s) => s.services))];
+  for (const slug of services) {
+    const main = between(page(`services/${slug}`), "<main", "</main>");
+    const expected = JOURNEY.filter((s) => s.services.includes(slug));
+    assert.deepEqual(litSteps(main), expected.map((s) => s.n), `${slug}: wrong steps lit`);
+    assert.match(between(main, 'class="jbar"', "</nav>"), new RegExp(`Part of ${expected.map((s) => `step ${s.n}: ${s.name}`).join(" and ")}`), `${slug}: no "Part of step" label`);
+    assert.ok(main.indexOf('class="jbar"') < main.indexOf("<h1"), `${slug}: the journey bar should be at the top`);
+    const last = Math.max(...expected.map((s) => s.n));
+    if (last < 4) assert.match(main, new RegExp(`class="jbar-next"><a href="${base}/journey/${JOURNEY[last].slug}/">Next step: ${JOURNEY[last].name}`), `${slug}: no link to the next step`);
+  }
+  for (const slug of TRAINING_SERVICES) {
+    const main = between(page(`services/${slug}`), "<main", "</main>");
+    assert.deepEqual(litSteps(main), [1, 2, 3, 4], `${slug}: training should light all four steps`);
+    assert.match(main, /Runs underneath all four steps/);
+  }
+  const pains = { "win-more-customers": [1, 2], "save-time": [2, 3], "decide-better": [3, 4], "train-your-team": [1, 2, 3, 4] };
+  for (const [id, steps] of Object.entries(pains)) assert.deepEqual(litSteps(between(page(`services/${id}`), "<main", "</main>")), steps, `${id}: wrong steps lit`);
+});
+
+test("pain pages keep their URLs, SEO titles and descriptions", () => {
+  const expected = {
+    "win-more-customers": ["Win More Customers with AI", "Win more customers: never miss a call or a lead again, get found by the customers searching for you, and show them clearly what your business does."],
+    "save-time": ["Save Time: Automate Admin with AI", "Hand the repetitive admin to AI: automate quotes, bookings, reminders and routine emails, and give your team tools that make complex work simpler."],
+    "decide-better": ["Decide Better: Dashboards and AI Advice", "Turn your data into clear decisions: dashboards that bring scattered figures into one view, and advice on which AI is worth your investment."],
+    "train-your-team": ["Train Your Team: AI Training for Business", "Help your team use AI with confidence: hands-on AI and data training and courses for small businesses, designed around how your team works."],
+  };
+  for (const [id, [title, description]] of Object.entries(expected)) {
+    const html = page(`services/${id}`);
+    assert.match(html, new RegExp(`<title>${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\| AIM Smart Solutions</title>`), `${id}: title changed`);
+    assert.ok(html.includes(`<meta name="description" content="${description}"/>`), `${id}: description changed`);
+    assert.match(html, new RegExp(`<link rel="canonical" href="https://aimsmartsolutions.tech/services/${id}/"`), `${id}: canonical changed`);
   }
 });
 

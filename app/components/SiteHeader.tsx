@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { withBase } from "@/lib/base-path";
 import { BOOKING_CTA, pillars } from "@/lib/site";
+import { TRAINING, journeyHref, journeySteps } from "@/lib/journey";
 import { serviceBySlug } from "../services/data";
 import { CONTACT_SECTION } from "./ContactCrumbs";
 
@@ -13,18 +14,34 @@ const links = [
   { href: "/contact/", label: "Contact" },
 ];
 
-function ServicesMenu({ onNavigate }: { onNavigate?: () => void }) {
+// "Your journey": the four steps, each with the services that fix it, then training (under all
+// four steps), All services and the four everyday-pain pages.
+function JourneyMenu({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname() ?? "/";
+  const here = (href: string) => (pathname.startsWith(href) ? "page" : undefined);
   return (
-    <div className="services-menu">
-      {pillars.map((pillar) => (
-        <div key={pillar.id} className="services-menu-group">
-          <Link className="services-menu-pillar" href={`/services/${pillar.id}/`} onClick={onNavigate} aria-current={pathname.startsWith(`/services/${pillar.id}`) ? "page" : undefined}>{pillar.name}</Link>
-          {pillar.services.map((slug) => (
-            <Link key={slug} href={`/services/${slug}/`} onClick={onNavigate} aria-current={pathname.startsWith(`/services/${slug}`) ? "page" : undefined}>{serviceBySlug(slug)?.name}</Link>
+    <div className="services-menu journey-menu">
+      {journeySteps.map((step) => (
+        <div key={step.slug} className={`services-menu-group${step.stage ? " is-concept" : ""}`}>
+          <Link className="services-menu-pillar journey-menu-step" href={journeyHref(step)} onClick={onNavigate} aria-current={here(journeyHref(step))}>
+            <span className="journey-menu-num" aria-hidden="true">{step.number}</span><span className="sr-only">Step {step.number}: </span>{step.name}
+          </Link>
+          {step.services.map((slug) => (
+            <Link key={slug} href={`/services/${slug}/`} onClick={onNavigate} aria-current={here(`/services/${slug}/`)}>{serviceBySlug(slug)?.name}</Link>
           ))}
         </div>
       ))}
+      <div className="services-menu-group journey-menu-training">
+        <Link className="services-menu-pillar journey-menu-step" href={TRAINING.href} onClick={onNavigate} aria-current={here(TRAINING.href)}>{TRAINING.title}</Link>
+        {TRAINING.services.map((slug) => (
+          <Link key={slug} href={`/services/${slug}/`} onClick={onNavigate} aria-current={here(`/services/${slug}/`)}>{serviceBySlug(slug)?.name}</Link>
+        ))}
+      </div>
+      <div className="journey-menu-foot">
+        <Link href="/services/" onClick={onNavigate} aria-current={pathname === "/services/" ? "page" : undefined}>All services</Link>
+        <span>Start from a pain:</span>
+        {pillars.map((pillar) => <Link key={pillar.id} href={`/services/${pillar.id}/`} onClick={onNavigate} aria-current={here(`/services/${pillar.id}/`)}>{pillar.name}</Link>)}
+      </div>
     </div>
   );
 }
@@ -70,8 +87,8 @@ export default function SiteHeader() {
       <nav className="main-nav" aria-label="Main navigation">
         <Link href="/" aria-current={isCurrent("/") ? "page" : undefined}>Home</Link>
         <div className="nav-dropdown">
-          <Link href="/services/" aria-current={pathname.startsWith("/services") ? "page" : undefined} aria-haspopup="true">Services <span aria-hidden="true">▾</span></Link>
-          <div className="nav-dropdown-panel"><ServicesMenu /></div>
+          <Link href="/#journey" aria-current={pathname.startsWith("/services") || pathname.startsWith("/journey") ? "page" : undefined} aria-haspopup="true">Your journey <span aria-hidden="true">▾</span></Link>
+          <div className="nav-dropdown-panel"><JourneyMenu /></div>
         </div>
         {links.map((link) => <Link key={link.href} href={link.href} aria-current={isCurrent(link.href) ? "page" : undefined}>{link.label}</Link>)}
       </nav>
@@ -86,8 +103,8 @@ export default function SiteHeader() {
       <div id="mobile-menu" className="mobile-menu" hidden={!open}>
         <nav aria-label="Mobile navigation">
           <Link href="/" onClick={close} aria-current={isCurrent("/") ? "page" : undefined}>Home</Link>
-          <Link href="/services/" onClick={close} aria-current={isCurrent("/services/") ? "page" : undefined}>All services</Link>
-          <ServicesMenu onNavigate={close} />
+          <Link href="/#journey" onClick={close}>Your journey</Link>
+          <JourneyMenu onNavigate={close} />
           {links.map((link) => <Link key={link.href} href={link.href} onClick={close} aria-current={isCurrent(link.href) ? "page" : undefined}>{link.label}</Link>)}
           {!onBooking && <Link className="button primary" href={BOOKING_CTA.href} onClick={close}>{BOOKING_CTA.label}</Link>}
         </nav>

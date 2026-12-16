@@ -6,7 +6,7 @@ import { JOURNEY_THREAD, PILOT_LINE, journeyHref, journeyStepBySlug, journeyStep
 import { serviceBySlug } from "../../services/data";
 import { CtaBand } from "../../components/Blocks";
 import DemoBadge from "../../components/DemoBadge";
-import { JourneySteps, SeeItemCard, SeeWhatWorks, TrainingPanel } from "../../components/Journey";
+import { JourneyBar, SeeItemCard, TrainingPanel } from "../../components/Journey";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -51,11 +51,11 @@ export default async function JourneyStepPage({ params }: Params) {
             { "@type": "ListItem", position: 2, name: crumb, item: `${SITE_URL}${journeyHref(step)}` },
           ],
         }) }} />
-        <p className="kicker">Step {step.number} of {journeySteps.length}{step.stage && <> · <span className="growth-stage">{step.stage}</span></>}</p>
+        <JourneyBar on={[step.number]} current={step.number} label={<>Step {step.number} of {journeySteps.length}{step.stage && <span className="growth-stage">{step.stage}</span>}</>} />
+        <p className="growth-pain"><span className="sr-only">The pain: </span>“{step.pain}”</p>
         <h1>{step.name}</h1>
         <p className="service-tagline">{JOURNEY_THREAD}</p>
         <p>{step.intro}</p>
-        <JourneySteps current={step.slug} />
       </section>
 
       <section className="growth-blocks" aria-label={`${step.name}: who does what`}>
@@ -82,8 +82,6 @@ export default async function JourneyStepPage({ params }: Params) {
 
       <div className="growth-training-wrap"><TrainingPanel step={step} /></div>
 
-      <SeeWhatWorks />
-
       <CtaBand title={`Could step ${step.number} help your business?`} body="Book a free customer growth call. We will look at where your business is losing customers and the first step worth taking." />
 
       <section className="related-services" aria-labelledby="related-title">
@@ -92,9 +90,9 @@ export default async function JourneyStepPage({ params }: Params) {
       </section>
 
       <nav className="service-pager growth-pager" aria-label="Journey steps">
-        {prev ? <Link className="pager-link" href={journeyHref(prev)} rel="prev"><span>← Step {prev.number}</span><strong>{prev.name}</strong></Link> : <span />}
-        <Link className="button secondary pager-demo" href="/#journey-title">All four steps</Link>
-        {next ? <Link className="pager-link is-next" href={journeyHref(next)} rel="next"><span>Step {next.number} →</span><strong>{next.name}</strong></Link> : <span />}
+        {prev ? <Link className="pager-link" href={journeyHref(prev)} rel="prev"><span>← Previous step</span><strong>{prev.number}. {prev.name}</strong></Link> : <span />}
+        <Link className="button secondary pager-demo" href="/#journey">See the whole journey</Link>
+        {next ? <Link className="pager-link is-next" href={journeyHref(next)} rel="next"><span>Next step →</span><strong>{next.number}. {next.name}</strong></Link> : <span />}
       </nav>
     </main>
   );

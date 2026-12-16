@@ -1,4 +1,6 @@
-// The four-step customer journey (Stage 2, confirmed by Alaa on 15 Dec 2026).
+// The four-step customer journey: the spine of the whole site (Alaa, 15 and 16 Dec 2026).
+// One source of truth for step -> pain -> services, plus training under all four steps.
+// Each everyday pain opens the step that fixes it; the services are the fix under each step.
 // Every journey wording, status and link lives here, so a step name, a badge or a demo link
 // changes in one place. Page URLs: /journey/<slug>/. Existing service pages keep their URLs.
 
@@ -27,7 +29,8 @@ export type JourneyStep = {
   number: 1 | 2 | 3 | 4;
   slug: string;
   name: string;
-  summary: string; // one line for the homepage strip
+  pain: string; // the everyday pain this step fixes, in the owner's words
+  summary: string; // one line for the homepage journey map
   stage?: string; // shown on the strip and the page when the whole step is not built yet
   seoTitle: string;
   metaDescription: string; // 160 characters or fewer
@@ -46,6 +49,7 @@ export const journeySteps: JourneyStep[] = [
     number: 1,
     slug: "get-found",
     name: "Get found",
+    pain: "Customers can't find me.",
     summary: "Show up where local customers are searching, with posts and videos that explain what you do.",
     seoTitle: "Get Found Online: AI Marketing for Small Businesses",
     metaDescription: "Step 1 of the customer journey: AI drafts your social posts, content plan and local keyword ideas, and you check them and speak to the people who reply.",
@@ -71,6 +75,7 @@ export const journeySteps: JourneyStep[] = [
     number: 2,
     slug: "never-miss-an-enquiry",
     name: "Never miss an enquiry",
+    pain: "Calls go unanswered while I'm on a job.",
     summary: "Every call and web enquiry gets a prompt reply, and you get the details straight away.",
     seoTitle: "Never Miss an Enquiry: AI Receptionist and Auto-Replies",
     metaDescription: "Step 2 of the customer journey: an AI receptionist answers calls you cannot take, every web enquiry gets an instant reply, and you get the details at once.",
@@ -96,6 +101,7 @@ export const journeySteps: JourneyStep[] = [
     number: 3,
     slug: "follow-up-and-win",
     name: "Follow up and win",
+    pain: "Quotes and follow-ups slip, and I don't know who to call first.",
     summary: "Quotes arrive complete, bookings fit your diary, and you know which leads to call first.",
     seoTitle: "Follow Up Leads: Quotes, Bookings and Lead Scoring",
     metaDescription: "Step 3 of the customer journey: AI gathers quote details, offers booking times and ranks your leads, and you make the call and win the work.",
@@ -115,13 +121,14 @@ export const journeySteps: JourneyStep[] = [
       { title: "Online booking", line: "Pick a time from live availability and receive an email confirmation.", status: "Working demo", href: "/book-appointment/", linkLabel: "See live availability" },
       { title: "Sales Lead Scoring Dashboard", line: "Tune a fictional sales pipeline and see which leads to call first.", status: "Concept with sample data", href: "https://aidemolab.github.io/aim-sales-lead-scoring-demo/", external: true, linkLabel: "Open the dashboard" },
     ],
-    services: ["business-automation", "data-analytics"],
+    services: ["business-automation", "smart-apps", "data-analytics"],
     training: "We teach you to change the quote questions, manage your booking times and read the lead scores, so the follow-up stays in your hands.",
   },
   {
     number: 4,
     slug: "keep-and-grow",
     name: "Keep and grow",
+    pain: "I don't know which customers will come back.",
     summary: "Look after the customers you have and spot the chances for repeat work.",
     stage: "Concept, in development",
     seoTitle: "Keep Customers and Grow Repeat Business with AI",
@@ -148,9 +155,36 @@ export const journeyStepBySlug = (slug: string) => journeySteps.find((step) => s
 // The steps that use a service, for re-linking service and pillar pages into the journey.
 export const stepsForService = (slug: string) => journeySteps.filter((step) => step.services.includes(slug));
 
-// "See what works": the existing dashboard demos (all on fictional sample data).
-export const SEE_WHAT_WORKS: SeeItem[] = [
-  { title: "Sales Lead Scoring Dashboard", line: "Know which leads to call first instead of guessing.", status: "Concept with sample data", href: "https://aidemolab.github.io/aim-sales-lead-scoring-demo/", external: true, linkLabel: "Open the dashboard" },
-  { title: "Supplier Risk Scoring Dashboard", line: "Spot risky suppliers before a delay or price rise hits your business.", status: "Concept with sample data", href: "https://aidemolab.github.io/aim-supplier-risk-demo/", external: true, linkLabel: "Open the dashboard" },
-  { title: "Property Investment Analysis Dashboard", line: "Check whether a property's numbers stack up before you commit.", status: "Concept with sample data", href: "https://aidemolab.github.io/aim-property-investment-demo/", external: true, linkLabel: "Open the dashboard" },
-];
+// Training runs underneath all four steps.
+export const TRAINING = {
+  title: "We teach you to run it",
+  line: "Built for you, taught to you.",
+  href: TRAIN_YOUR_TEAM_HREF,
+  services: ["training", "course-design"],
+};
+
+// The four everyday-pain pages (URLs, SEO titles and descriptions unchanged; see lib/site.ts),
+// the steps each one serves, and their journey wording.
+export const PAIN_PAGES: Record<string, { steps: JourneyStep["number"][]; journey: string }> = {
+  "win-more-customers": {
+    steps: [1, 2],
+    journey: "Winning more customers starts at the first two steps of the journey: being found by the people searching for a business like yours, and answering every call and enquiry that follows.",
+  },
+  "save-time": {
+    steps: [2, 3],
+    journey: "The admin that eats your week sits in the middle of the journey: replying to enquiries, then gathering quote details, agreeing bookings and chasing follow-ups.",
+  },
+  "decide-better": {
+    steps: [3, 4],
+    journey: "Clear figures help most later in the journey: knowing which leads to call first, and seeing which customers come back.",
+  },
+  "train-your-team": {
+    steps: [1, 2, 3, 4],
+    journey: "Training runs underneath all four steps. Whatever we build for you, we teach you and your team to run it.",
+  },
+};
+
+// The step(s) a service belongs to; training services belong to every step.
+export const isTrainingService = (slug: string) => TRAINING.services.includes(slug);
+export const stepNumbersForService = (slug: string): JourneyStep["number"][] =>
+  isTrainingService(slug) ? [1, 2, 3, 4] : stepsForService(slug).map((step) => step.number);
