@@ -21,8 +21,12 @@ export const NETWORK_ERROR_MESSAGE =
 // every field do, and the functions then quietly discard the submission.
 export const HONEYPOT_FIELD = "website";
 
+// True when the build has the Supabase URL and anon key, so the functions can be called.
+// Read at call time (Next.js still inlines the values at build time).
+export const functionsConfigured = () => Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+
 export async function callFunction(
-  name: "appointment-booking" | "save-service-request" | "submit-enquiry" | "demo-call",
+  name: "appointment-booking" | "save-service-request" | "submit-enquiry" | "demo-call" | "prospect-finder-run",
   body: unknown,
 ): Promise<{ status: number; result: FunctionResult | null }> {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {

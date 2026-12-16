@@ -69,3 +69,4 @@
   .pf-card-grid .pf-facts thead{display:none}.pf-card-grid .pf-facts tr{display:block;padding:10px 0;border-top:1px solid var(--line)}
   .pf-card-grid .pf-facts th,.pf-card-grid .pf-facts td{display:block;width:auto;padding:2px 0;border:0}.pf-card-grid .pf-facts tbody th{width:auto;font-size:13px;color:var(--ink-soft)}}
 @media print{.site-header,.site-footer,.pf-tabs,.pf-flow,.back-to-top{display:none!important}.pf-screen{padding:0}}
+.pf-sample{display:inline-block;margin:12px 0 0;padding:4px 10px;border-radius:6px;background:#FEF3C7;color:#1E293B;font-size:14px}
