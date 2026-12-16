@@ -2,14 +2,15 @@
 
 // Prospect Finder screens: Brief, Results, Business card, Review, Pipeline, Report.
 // Flow: Brief -> Search -> Read -> Score -> Suggest -> Review -> Follow up.
-// Runs in the browser on fictional sample data only (no network call). The owner reviews the
-// suggestions and makes contact themselves: the app never sends a message or places a call.
+// "Run" sends the brief to the prospect-finder-run edge function (run-client.ts), which searches
+// live sources server-side. If that function is off or not configured, the run uses fictional
+// sample data in the browser and is labelled "Sample data". The owner reviews the suggestions and
+// makes contact themselves: the app never sends a message or places a call.
 import { useEffect, useMemo, useState } from "react";
 import DemoBadge from "../components/DemoBadge";
 import NewTabLink from "../components/NewTabLink";
-import { BriefError, runPipeline } from "../../supabase/functions/_shared/prospect-finder/pipeline.ts";
-import { SampleSearchProvider } from "../../supabase/functions/_shared/prospect-finder/provider.ts";
-import { SampleRulesScorer } from "../../supabase/functions/_shared/prospect-finder/scoring.ts";
+import Turnstile from "../components/Turnstile";
+import { runProspectFinder } from "./run-client";
 import { PIPELINE_STAGES, REGIONS, type ProspectFinderSettings } from "../../supabase/functions/_shared/prospect-finder/settings.ts";
 import { RUN_KEY, canRunToday } from "../../supabase/functions/_shared/prospect-finder/guardrails.ts";
 import { SAMPLE_BRIEF } from "../../supabase/functions/_shared/prospect-finder/sample-data.ts";
@@ -76,10 +77,11 @@ export default function ProspectFinderApp({ settings }: { settings: ProspectFind
   return (
     <main id="main" className="services-main pf">
       <section className="pf-head">
-        <p className="kicker"><DemoBadge kind="Illustrative data" /> Private preview for founding clients</p>
+        <p className="kicker"><DemoBadge kind={result?.mode === "live" ? "Live" : "Illustrative data"} /> Private preview for founding clients</p>
         <h1>Prospect Finder</h1>
         <p className="pf-lede">Tell us who you want as customers. Prospect Finder searches public sources, reads them, scores each business and suggests the best fits, with a source link on every fact. You review them and make contact yourself.</p>
-        <p className="pf-never">Prospect Finder never sends messages or makes calls. This preview uses fictional sample data only.</p>
+        <p className="pf-never">Prospect Finder never sends messages or makes calls.</p>
+        {result?.mode === "sample" && <p className="pf-sample"><strong>Sample data</strong>: these results use fictional businesses, because live search is not available right now.</p>}
         <ol className="pf-flow" aria-label="How a run works">
           {FLOW.map((step) => {
             const count = result?.stages.find((s) => s.stage === step)?.count;
@@ -121,17 +123,25 @@ function BriefScreen({ settings, ranToday, hasResult, onRun, onSeeResults }: {
   const [region, setRegion] = useState<RegionId | "">(settings.region ?? "");
   const [problems, setProblems] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [token, setToken] = useState("");
+  const [turnstileKey, setTurnstileKey] = useState(0);
+  const [usedToday, setUsedToday] = useState(false);
+  const needsToken = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (!region) { setProblems(["Choose a region."]); return; }
+    if (needsToken && !token) { setProblems(["Please complete the security check."]); return; }
     setBusy(true);
+    setProblems([]);
     try {
-      const result = await runPipeline({ ...brief, region }, { provider: new SampleSearchProvider(), scorer: new SampleRulesScorer(), settings });
-      onRun(result);
-    } catch (error) {
-      setProblems(error instanceof BriefError ? error.problems : ["The run did not finish. Please try again."]);
+      const outcome = await runProspectFinder({ ...brief, region }, token, settings);
+      if (outcome.kind === "result") onRun(outcome.result);
+      else { setProblems(outcome.messages); if (outcome.used) setUsedToday(true); }
     } finally {
+      // Turnstile tokens are single-use: get a fresh one for any retry.
+      setToken("");
+      setTurnstileKey((key) => key + 1);
       setBusy(false);
     }
   }
@@ -165,13 +175,16 @@ function BriefScreen({ settings, ranToday, hasResult, onRun, onSeeResults }: {
           <label className="pf-choice"><input type="checkbox" checked={brief.includeSoleTraders} onChange={(e) => setBrief({ ...brief, includeSoleTraders: e.target.checked })} /> Include sole traders (flagged for care)</label>
         </div>
         {problems.length > 0 && <ul className="pf-problems" role="alert">{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
-        {ranToday ? (
+        {ranToday || usedToday ? (
           <div className="pf-limit">
             <p>You have used today&apos;s run. Prospect Finder allows one run per visitor per day.</p>
             {hasResult && <button type="button" className="button secondary" onClick={onSeeResults}>See today&apos;s results</button>}
           </div>
         ) : (
-          <button type="submit" className="button primary" disabled={busy}>{busy ? "Running…" : "Run Prospect Finder on sample data"}</button>
+          <>
+            <Turnstile onToken={setToken} resetKey={turnstileKey} />
+            <button type="submit" className="button primary" disabled={busy || (needsToken && !token)}>{busy ? "Running…" : "Run Prospect Finder"}</button>
+          </>
         )}
       </form>
       <aside className="pf-panel pf-rules" aria-labelledby="pf-rules-title">
@@ -202,6 +215,7 @@ function ResultsScreen({ result, decisions, onOpen, onReport }: { result: RunRes
     <section className="pf-screen" aria-labelledby="pf-results-title">
       <div className="pf-screen-head">
         <h2 id="pf-results-title">Results</h2>
+        {result.mode === "sample" && <p className="pf-sample"><strong>Sample data</strong></p>}
         <p>{result.suggestions.length} suggested for “{result.brief.sector}”, {REGIONS[result.brief.region].label}. {result.dropped.length} items were removed by the rules. <button type="button" className="pf-link" onClick={onReport}>See why in the report</button></p>
       </div>
       {result.suggestions.length === 0 && <p className="pf-panel">No business scored high enough. Try a broader brief tomorrow.</p>}
@@ -339,7 +353,7 @@ function ReportScreen({ result, decisions, stages }: { result: RunResult; decisi
     <section className="pf-screen pf-report" aria-labelledby="pf-report-title">
       <div className="pf-screen-head">
         <h2 id="pf-report-title">Report</h2>
-        <p>Run on {new Date(result.startedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}, sample data. <button type="button" className="pf-link" onClick={() => window.print()}>Print</button></p>
+        <p>Run on {new Date(result.startedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}, {result.mode === "live" ? "live web search" : "sample data"}. <button type="button" className="pf-link" onClick={() => window.print()}>Print</button></p>
       </div>
       <div className="pf-report-grid">
         <article className="pf-panel">
