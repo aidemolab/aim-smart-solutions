@@ -20,8 +20,13 @@ export async function runPipeline(
   deps: { provider: SearchProvider; scorer: Scorer; settings: ProspectFinderSettings; now?: Date },
 ): Promise<RunResult> {
   const { provider, scorer, settings } = deps;
-  // Data: only the sample provider until the Firecrawl provider is built and Alaa says go.
-  if (settings.mode !== "sample" || provider.live) throw new Error("Only sample mode is allowed until the provider, scoring model and plans are decided.");
+  // Data: the sample provider, or Firecrawl only when the settings choose live search (secret
+  // PROSPECT_FINDER_SOURCE="live" plus the key). Live search also needs the live OpenRouter scorer,
+  // because only the model confirms that a page found on the web is a business in the area.
+  if (provider.live) {
+    const liveAllowed = settings.mode === "live" && provider.id === "firecrawl" && settings.scorer === "openrouter" && scorer.live && scorer.id === "openrouter";
+    if (!liveAllowed) throw new Error("Only sample mode is allowed unless the settings choose live search with the OpenRouter scorer.");
+  }
   // Scoring: a live scorer only when the settings choose OpenRouter (Alaa's go: key + setting).
   if (scorer.live && !(settings.scorer === "openrouter" && scorer.id === "openrouter")) throw new Error("Only sample mode is allowed until the provider, scoring model and plans are decided.");
   const problems = checkBrief(brief);
@@ -48,7 +53,7 @@ export async function runPipeline(
 
   return {
     brief,
-    mode: "sample",
+    mode: provider.live ? "live" : "sample",
     startedAt: (deps.now ?? new Date()).toISOString(),
     suggestions,
     belowThreshold,

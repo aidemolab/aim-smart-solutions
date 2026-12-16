@@ -1,7 +1,13 @@
-// prospect-finder-run: runs one Prospect Finder search for a brief. WRITTEN, NOT DEPLOYED.
+// prospect-finder-run: runs one Prospect Finder search for a brief. Deployed 16 Dec 2026.
 //
 // Hidden and off by default: answers 404 unless the secret PROSPECT_FINDER is exactly "on".
-// Data: the fictional sample provider only (no Firecrawl call yet). Scoring: the sample rules
+// Data: the fictional sample provider by default. Live Firecrawl search is used ONLY when the
+// secret PROSPECT_FINDER_SOURCE is "live" AND the secret FIRECRAWL_API_KEY is set (and, because
+// only the model confirms a web page is a business, with the OpenRouter scorer). Before any
+// Firecrawl call the run claims one of the site-wide live runs for the day
+// (pf_live_run_claim, limit PROSPECT_FINDER_DAILY_RUNS); at the limit it stops with a plain
+// message and calls nothing. Each live run is logged in pf_run_log (time, region, results,
+// businesses scored, credits) with no personal data. Scoring: the sample rules
 // scorer by default. Gemini Decision 1 through OpenRouter's Decisions endpoint is used ONLY when
 // the secret PROSPECT_FINDER_SCORER is "openrouter" AND the secret OPENROUTER_API_KEY is set,
 // i.e. after Alaa adds the key and says go. The key is read here, server-side, and never logged
@@ -16,14 +22,17 @@
 // ("on" to switch on), optional PROSPECT_FINDER_REGION, RATE_LIMIT_SALT, ALLOWED_ORIGINS.
 // Scoring with OpenRouter (Alaa's go): OPENROUTER_API_KEY, PROSPECT_FINDER_SCORER="openrouter",
 // optional PROSPECT_FINDER_MODEL (defaults to the model in settings.ts).
-// Needs migration 20261215120000_prospect_finder.sql.
+// Live search (Alaa's go): FIRECRAWL_API_KEY, PROSPECT_FINDER_SOURCE="live", optional
+// PROSPECT_FINDER_MAX_RESULTS (default 10) and PROSPECT_FINDER_DAILY_RUNS (default 3).
+// Needs migrations 20261215120000_prospect_finder.sql and, for live search,
+// 20261216120000_prospect_finder_live_search.sql.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { withCors } from "../_shared/cors.ts";
 import { clean, clientIp, database, json, sha256Hex, verifyTurnstile } from "../_shared/pf-http.ts";
 import { readSettings } from "../_shared/prospect-finder/settings.ts";
 import { BriefError, runPipeline } from "../_shared/prospect-finder/pipeline.ts";
-import { SampleSearchProvider } from "../_shared/prospect-finder/provider.ts";
+import { FirecrawlSearchProvider, LiveLimitError, SampleSearchProvider, SearchError, type SearchProvider } from "../_shared/prospect-finder/provider.ts";
 import { SampleRulesScorer, type Scorer } from "../_shared/prospect-finder/scoring.ts";
 import { OpenRouterDecisionsScorer, ScoringError } from "../_shared/prospect-finder/openrouter-scorer.ts";
 import type { Brief, RegionId } from "../_shared/prospect-finder/types.ts";
@@ -34,6 +43,10 @@ Deno.serve(withCors(async (request: Request) => {
     PROSPECT_FINDER_REGION: Deno.env.get("PROSPECT_FINDER_REGION"),
     PROSPECT_FINDER_SCORER: Deno.env.get("PROSPECT_FINDER_SCORER"),
     PROSPECT_FINDER_MODEL: Deno.env.get("PROSPECT_FINDER_MODEL"),
+    PROSPECT_FINDER_SOURCE: Deno.env.get("PROSPECT_FINDER_SOURCE"),
+    FIRECRAWL_API_KEY: Deno.env.get("FIRECRAWL_API_KEY"),
+    PROSPECT_FINDER_MAX_RESULTS: Deno.env.get("PROSPECT_FINDER_MAX_RESULTS"),
+    PROSPECT_FINDER_DAILY_RUNS: Deno.env.get("PROSPECT_FINDER_DAILY_RUNS"),
   });
   if (!settings.enabled) return json({ ok: false, message: "Not found." }, 404);
   if (request.method !== "POST") return json({ ok: false, message: "Method not allowed." }, 405);
@@ -51,6 +64,8 @@ Deno.serve(withCors(async (request: Request) => {
     if (!openRouterKey) return json({ ok: false, code: "unavailable", message: "Prospect Finder is not available right now." }, 503);
     scorer = new OpenRouterDecisionsScorer({ apiKey: openRouterKey, model: settings.scoringModel, send: fetch });
   }
+  // Live search needs the live scorer too; otherwise say so before the visitor's run is counted.
+  if (settings.mode === "live" && settings.scorer !== "openrouter") return json({ ok: false, code: "unavailable", message: "Prospect Finder is not available right now." }, 503);
 
   let body: Record<string, unknown>;
   try { body = await request.json(); }
@@ -80,8 +95,36 @@ Deno.serve(withCors(async (request: Request) => {
   if (claim === "visitor") return json({ ok: false, code: "limit", message: "You can run Prospect Finder once a day. Please try again tomorrow." }, 429);
   if (claim !== "ok") return json({ ok: false, code: "unavailable", message: "Prospect Finder is not available right now." }, 503);
 
+  // The provider comes from the settings. The Firecrawl key is read here, server-side only.
+  const liveLog = { id: 0 }; // the pf_run_log row of this live run, once claimed
+  let provider: SearchProvider = new SampleSearchProvider();
+  if (settings.mode === "live") {
+    provider = new FirecrawlSearchProvider({
+      apiKey: Deno.env.get("FIRECRAWL_API_KEY") ?? "",
+      maxResults: settings.maxSearchResults,
+      send: fetch,
+      // Called by the provider before any Firecrawl call, after the brief has passed its checks.
+      claimLiveRun: async () => {
+        if (settings.dailyLiveRuns < 1) return "limit";
+        const id = await db.rpc("pf_live_run_claim", { p_max_runs: settings.dailyLiveRuns, p_region: brief.region });
+        if (id === 0) return "limit";
+        if (typeof id !== "number" || id < 1) return "unavailable";
+        liveLog.id = id;
+        return "ok";
+      },
+    });
+  }
+
   try {
-    const result = await runPipeline(brief, { provider: new SampleSearchProvider(), scorer, settings });
+    const result = await runPipeline(brief, { provider, scorer, settings });
+    if (liveLog.id > 0 && provider instanceof FirecrawlSearchProvider) {
+      await db.rpc("pf_live_run_finish", {
+        p_id: liveLog.id,
+        p_result_count: provider.lastSearch?.results ?? 0,
+        p_businesses_scored: result.stages.find((s) => s.stage === "Read")?.count ?? 0,
+        p_credits_used: provider.lastSearch?.creditsUsed ?? null,
+      });
+    }
     const [run] = await db.insert("pf_runs", [{
       mode: result.mode, region: brief.region, sector: brief.sector, ideal_customer: brief.idealCustomer,
       max_results: brief.maxResults, include_sole_traders: brief.includeSoleTraders,
@@ -102,6 +145,11 @@ Deno.serve(withCors(async (request: Request) => {
     return json({ ok: true, runId: run?.id ?? null, result });
   } catch (error) {
     if (error instanceof BriefError) return json({ ok: false, code: "brief", message: error.problems.join(" ") }, 400);
+    if (error instanceof LiveLimitError) return json({ ok: false, code: "daily-limit", message: error.message }, 429);
+    if (error instanceof SearchError) {
+      console.error("Prospect Finder search failed with status", error.status);
+      return json({ ok: false, code: "search", message: "The search could not be done. Please try again tomorrow." }, 502);
+    }
     // Logs the HTTP status only: never the key, the request or the provider's reply.
     if (error instanceof ScoringError) {
       console.error("Prospect Finder scoring failed with status", error.status);

@@ -106,7 +106,11 @@ const pfCode = () => [
 
 test("no live Firecrawl or model calls, no sending, no AI calling, no secrets in the code", () => {
   for (const [file, code] of pfCode()) {
-    assert.doesNotMatch(code, /api\.firecrawl\.dev|FIRECRAWL_API_KEY|openai\.com|anthropic\.com|generativelanguage/i, `${file} calls a live provider or model`);
+    assert.doesNotMatch(code, /openai\.com|anthropic\.com|generativelanguage/i, `${file} calls a live provider or model`);
+    // Firecrawl (Alaa's choice for gathering data) is called only from provider.ts, and its key is
+    // named only where it is read (the run function) or checked for presence (settings.ts).
+    if (!/prospect-finder[\\/]provider\.ts$/.test(file)) assert.doesNotMatch(code, /api\.firecrawl\.dev/i, `${file} calls Firecrawl outside the provider`);
+    if (!/(prospect-finder-run[\\/]index|prospect-finder[\\/]settings)\.ts$/.test(file)) assert.doesNotMatch(code, /FIRECRAWL_API_KEY/, `${file} names the Firecrawl key`);
     // OpenRouter (Alaa's choice, 16 Dec) is allowed only in its own scorer file.
     if (!/openrouter-scorer\.ts$/.test(file)) assert.doesNotMatch(code, /openrouter\.ai/i, `${file} calls OpenRouter outside the scorer`);
     assert.doesNotMatch(code, /\bvapi\b|twilio|\bresend\b|smtp|sendgrid|mailgun|nodemailer|sendMail|\bsms\b/i, `${file} could send a message or make a call`);
