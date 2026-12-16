@@ -69,6 +69,8 @@ export function businessState(business: Business) {
     name: business.name,
     town: business.town,
     entity_type: business.entityType,
+    // A label from the Companies House check, not a fact: "not-found" means probably not a company.
+    companies_house: business.register,
     facts: business.facts.map((f) => ({ detail: f.label, value: f.value, source: f.sourceUrl })),
   };
 }

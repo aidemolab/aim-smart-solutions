@@ -20,11 +20,11 @@ export async function runPipeline(
   deps: { provider: SearchProvider; scorer: Scorer; settings: ProspectFinderSettings; now?: Date },
 ): Promise<RunResult> {
   const { provider, scorer, settings } = deps;
-  // Data: the sample provider, or Firecrawl only when the settings choose live search (secret
-  // PROSPECT_FINDER_SOURCE="live" plus the key). Live search also needs the live OpenRouter scorer,
-  // because only the model confirms that a page found on the web is a business in the area.
+  // Data: the sample provider, or Firecrawl Alexandria only when the settings choose live search
+  // (secret PROSPECT_FINDER_SOURCE="live" plus the key). Live search also needs the live OpenRouter
+  // scorer, because only the model confirms that a place found is a business in the area.
   if (provider.live) {
-    const liveAllowed = settings.mode === "live" && provider.id === "firecrawl" && settings.scorer === "openrouter" && scorer.live && scorer.id === "openrouter";
+    const liveAllowed = settings.mode === "live" && provider.id === "alexandria" && settings.scorer === "openrouter" && scorer.live && scorer.id === "openrouter";
     if (!liveAllowed) throw new Error("Only sample mode is allowed unless the settings choose live search with the OpenRouter scorer.");
   }
   // Scoring: a live scorer only when the settings choose OpenRouter (Alaa's go: key + setting).
@@ -35,7 +35,7 @@ export async function runPipeline(
   // Search: gather pages only.
   const pages = await provider.search(brief);
   // Read: group pages into businesses and apply the guardrails.
-  const { businesses, dropped } = readAndFilter(pages, brief.region, brief.includeSoleTraders);
+  const { businesses, dropped } = readAndFilter(pages, brief.region, brief.businessType);
   assertSafe(businesses);
   // Score: a separate scorer, with a reason (and a source) for every point.
   // One at a time, so a failing or slow scorer is not hit with a burst of requests.

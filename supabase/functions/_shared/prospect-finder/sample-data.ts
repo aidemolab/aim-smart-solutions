@@ -137,5 +137,6 @@ export const SAMPLE_BRIEF = {
   sector: "letting agents and property managers",
   idealCustomer: "Manage rental homes and need reliable trades for repairs and maintenance.",
   maxResults: 5,
-  includeSoleTraders: true,
+  businessType: "any" as const,
+  town: "",
 };
